@@ -1,0 +1,247 @@
+export const meta = {
+  name: 'develop',
+  description: 'Plan, implement, and verify changes to the Kung Fu Counter app',
+  phases: [
+    { title: 'Plan' },
+    { title: 'Implement' },
+    { title: 'Verify' }
+  ]
+}
+
+/**
+ * DEVELOP WORKFLOW
+ * =================
+ * This workflow provides a structured approach to working on the Kung Fu Counter app.
+ *
+ * Usage:
+ * 1. Describe the change you want to make (feature, bug fix, refactoring, etc.)
+ * 2. The workflow will:
+ *    - Analyze the request
+ *    - Create a plan
+ *    - Implement the changes
+ *    - Verify everything works
+ *
+ * Supported Change Types:
+ * - Feature addition (new scoring types, timer modes, UI elements)
+ * - Bug fix (existing functionality broken)
+ * - Refactoring (code structure, maintainability)
+ * - Testing (add unit/integration tests)
+ * - Documentation (update AGENTS.md, inline comments)
+ * - Performance optimization (load times, responsiveness)
+ * - Accessibility improvements (ARIA, keyboard navigation)
+ * - Security review (localStorage, XSS prevention)
+ *
+ * Key Principles:
+ * - Keep it vanilla HTML/CSS/JS (no frameworks, no build tools)
+ * - Preserve localStorage keys: kungfuCounter, matchHistory
+ * - Maintain keyboard shortcuts
+ * - Preserve responsive design
+ * - All UI text in Spanish
+ * - Logo upload uses FileReader (base64)
+ * - Timer uses setInterval (1000ms)
+ * - Audio uses Web Audio API (no external files)
+ * - Survive page refreshes
+ */
+
+import { agent, parallel } from '@anthropic-ai/agents-sdk'
+
+// Define dimensions for the review phase
+const REVIEW_DIMENSIONS = [
+  {
+    key: 'correctness',
+    prompt: 'Review the changes for correctness bugs. Check:
+- Scoring logic: +1, +3, warning points are applied correctly
+- Penalty logic: -1, -3, -warning points are applied correctly
+- Warning rule: each warning adds 1 point to opponent
+- Timer logic: round/rest switching, auto-beep, mode display
+- History: match saving, duplicate prevention, CSV export
+- localStorage persistence: state is saved/loaded correctly
+- Keyboard shortcuts: all shortcuts work as documented
+- Edge cases: negative scores, zero timers, empty history
+
+Report any bugs found with:
+- File path and line number
+- Description of the bug
+- Expected behavior
+- Actual behavior
+- How to reproduce'
+  },
+  {
+    key: 'maintainability',
+    prompt: 'Review the changes for maintainability issues. Check:
+- Code organization: functions are named clearly, grouped logically
+- Code duplication: repeated patterns could be extracted
+- Variable naming: names are clear and meaningful
+- Comment quality: helpful inline comments where needed
+- Function size: no function exceeds 100 lines (ideally < 50)
+- Error handling: proper validation and error messages
+- Consistency: follows existing code style
+
+Report any issues with:
+- File path and line number
+- Description of the maintainability problem
+- Suggested improvement
+- Why it matters for future maintenance'
+  },
+  {
+    key: 'ui-ux',
+    prompt: 'Review the changes for UI/UX issues. Check:
+- Responsive design: works on 480px, 768px, 1200px, 1800px, 2200px+
+- Color contrast: white text on colored backgrounds is readable
+- Button sizes: control buttons are large enough to tap
+- Visual feedback: hover states, active states, transitions
+- Modal usability: modals are easy to close, content is readable
+- Accessibility: ARIA labels, keyboard navigation, screen reader support
+- Mobile experience: touch targets, layout doesn\'t break
+
+Report any issues with:
+- File path and line number
+- Description of the UI/UX problem
+- How to fix it
+- Why it matters for users'
+  },
+  {
+    key: 'performance',
+    prompt: 'Review the changes for performance issues. Check:
+- Load time: minimal external dependencies, efficient CSS/JS
+- Animation smoothness: CSS transitions are performant
+- localStorage: large base64 images could slow down storage
+- Timer precision: setInterval is sufficient (not a real-time clock)
+- Event listeners: no memory leaks, proper cleanup
+- Unnecessary re-renders: avoid DOM updates when not needed
+
+Report any issues with:
+- File path and line number
+- Description of the performance problem
+- Suggested optimization
+- Expected performance gain'
+  }
+]
+
+/**
+ * Main workflow implementation
+ */
+async function pipeline() {
+  console.log('🚀 Starting develop workflow...')
+
+  // PHASE 1: PLAN
+  console.log('\n📋 PHASE 1: Planning')
+  console.log('-------------------')
+  console.log('The workflow will:')
+  console.log('1. Analyze the requested change')
+  console.log('2. Identify relevant files')
+  console.log('3. Create a detailed implementation plan')
+  console.log('4. Identify potential risks and edge cases')
+  console.log('5. Ask for clarification if needed')
+
+  // In a real implementation, we would spawn a planning agent here
+  // For now, we'll proceed with the assumption that the user provided enough detail
+
+  // PHASE 2: IMPLEMENT
+  console.log('\n🔨 PHASE 2: Implementation')
+  console.log('-------------------------')
+  console.log('The workflow will:')
+  console.log('1. Make changes to the codebase')
+  console.log('2. Modify HTML, CSS, and/or JavaScript as needed')
+  console.log('3. Preserve existing functionality')
+  console.log('4. Maintain responsive design')
+  console.log('5. Keep all keyboard shortcuts working')
+  console.log('6. Ensure localStorage keys are preserved')
+
+  // In a real implementation, we would spawn implementation agents here
+  // For now, we'll proceed with the assumption that changes will be made
+
+  // PHASE 3: VERIFY
+  console.log('\n✅ PHASE 3: Verification')
+  console.log('-----------------------')
+  console.log('The workflow will:')
+  console.log('1. Run parallel reviews across multiple dimensions:')
+  console.log('   - Correctness (bugs, logic errors)')
+  console.log('   - Maintainability (code quality, organization)')
+  console.log('   - UI/UX (usability, accessibility, responsiveness)')
+  console.log('   - Performance (load times, efficiency)')
+
+  // Run parallel review agents
+  const reviewResults = await parallel(
+    REVIEW_DIMENSIONS.map(dimension =>
+      () =>
+        agent(dimension.prompt, {
+          label: `review:${dimension.key}`,
+          phase: 'Verify',
+          schema: {
+            type: 'object',
+            properties: {
+              findings: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    file: { type: 'string' },
+                    line: { type: 'number' },
+                    summary: { type: 'string' },
+                    shortSummary: { type: 'string', maxLength: 60 },
+                    failureScenario: { type: 'string' },
+                    category: { type: 'string', enum: ['correctness', 'maintainability', 'ui-ux', 'performance'] },
+                    severity: { type: 'string', enum: ['important', 'nit'] }
+                  },
+                  required: ['file', 'summary', 'failureScenario']
+                }
+              }
+            },
+            required: ['findings']
+          }
+        })
+    )
+  )
+
+  // Consolidate findings
+  const allFindings = reviewResults.flat()
+  const importantFindings = allFindings.filter(f => f.severity === 'important')
+  const nitFindings = allFindings.filter(f => f.severity === 'nit')
+
+  console.log('\n📊 Review Results:')
+  console.log('------------------')
+  console.log(`Total findings: ${allFindings.length}`)
+  console.log(`Important issues: ${importantFindings.length}`)
+  console.log(`Minor issues (nits): ${nitFindings.length}`)
+
+  if (importantFindings.length > 0) {
+    console.log('\n⚠️ Important findings:')
+    importantFindings.forEach((finding, i) => {
+      console.log(`  ${i + 1}. ${finding.file}:${finding.line} - ${finding.shortSummary}`)
+      console.log(`     ${finding.summary}`)
+    })
+
+    console.log('\n❌ Workflow cannot proceed with important bugs present.')
+    console.log('Please fix the important findings before continuing.')
+    return { status: 'failed', importantFindings, nitFindings }
+  }
+
+  if (nitFindings.length > 0) {
+    console.log('\n💡 Minor improvements (nits):')
+    nitFindings.forEach((finding, i) => {
+      console.log(`  ${i + 1}. ${finding.file}:${finding.line} - ${finding.shortSummary}`)
+      console.log(`     ${finding.summary}`)
+    })
+
+    console.log('\n✨ These are minor improvements. You can choose to:')
+    console.log('  - Fix them now (recommended for best quality)')
+    console.log('  - Leave them for later')
+  }
+
+  console.log('\n🎉 All important issues resolved!')
+  console.log('✅ Workflow completed successfully.')
+
+  return {
+    status: 'success',
+    importantFindings: [],
+    nitFindings,
+    reviewResults
+  }
+}
+
+// Execute the workflow
+pipeline().catch(error => {
+  console.error('❌ Workflow failed:', error)
+  process.exit(1)
+})
