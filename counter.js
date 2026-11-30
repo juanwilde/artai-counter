@@ -1,4 +1,4 @@
-// App version - bumped by make-release.sh, do not edit by hand
+// App version - bumped by the "Publicar versión" GitHub Action, do not edit by hand
 const APP_VERSION = '1.4.0';
 
 // Update check: version.json on main + the .zip attached to the latest Release
