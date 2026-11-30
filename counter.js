@@ -1,5 +1,5 @@
 // App version - bumped by make-release.sh, do not edit by hand
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.4.0';
 
 // Update check: version.json on main + the .zip attached to the latest Release
 const RELEASES_REPO = 'juanwilde/artai-counter';
