@@ -1,0 +1,687 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manual del Contador Kung Fu</title>
+    <style>
+        :root {
+            --blue: #0000CC;
+            --red: #CC0000;
+            --orange: #FF8800;
+            --green: #4CAF50;
+            --navy: #0a1929;
+            --ink: #1d2733;
+            --muted: #5b6673;
+            --line: #e2e6ea;
+            --paper: #ffffff;
+            --bg: #f4f6f8;
+            --tip: #eef7ee;
+            --warn: #fff5e6;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html { scroll-behavior: smooth; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--ink);
+            line-height: 1.6;
+            font-size: 17px;
+        }
+
+        header {
+            background: linear-gradient(135deg, #0a1929 0%, #1a3a52 50%, #0a1929 100%);
+            color: white;
+            padding: 40px 20px 36px;
+        }
+
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
+            display: flex;
+            align-items: center;
+            gap: 24px;
+        }
+
+        .header-inner img {
+            width: 84px;
+            height: 84px;
+            object-fit: contain;
+            background: white;
+            border-radius: 12px;
+            padding: 8px;
+            flex-shrink: 0;
+        }
+
+        header h1 { font-size: 2rem; line-height: 1.2; }
+        header p { opacity: 0.8; margin-top: 4px; }
+
+        nav.toc {
+            background: var(--paper);
+            border-bottom: 1px solid var(--line);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        nav.toc ul {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 10px 20px;
+            list-style: none;
+            display: flex;
+            gap: 6px;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+
+        nav.toc a {
+            display: block;
+            white-space: nowrap;
+            text-decoration: none;
+            color: var(--ink);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 6px 12px;
+            border-radius: 999px;
+            background: var(--bg);
+        }
+
+        nav.toc a:hover { background: var(--line); }
+        nav.toc a.sanda { color: var(--blue); }
+        nav.toc a.shuai { color: var(--red); }
+
+        main {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 24px 20px 64px;
+        }
+
+        section {
+            background: var(--paper);
+            border-radius: 14px;
+            padding: 28px 32px;
+            margin-top: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+            scroll-margin-top: 64px;
+        }
+
+        h2 {
+            font-size: 1.5rem;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        h2 .num {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: var(--navy);
+            color: white;
+            font-size: 1rem;
+            flex-shrink: 0;
+        }
+
+        section.sanda h2 .num { background: var(--blue); }
+        section.shuai h2 .num { background: var(--red); }
+
+        h3 { font-size: 1.1rem; margin: 22px 0 8px; }
+
+        p + p, p + ul, ul + p, p + ol, ol + p { margin-top: 10px; }
+
+        ul, ol { padding-left: 22px; }
+        li + li { margin-top: 4px; }
+
+        figure { margin: 18px 0 6px; }
+
+        figure img {
+            display: block;
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            margin: 0 auto;
+        }
+
+        figure.small img { max-width: 440px; width: 100%; }
+        figure.tiny img { max-width: 360px; width: 100%; }
+        figure.crop img { max-width: 300px; width: 100%; }
+
+        figcaption {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.88rem;
+            margin-top: 8px;
+        }
+
+        .pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .pair figure { margin-top: 12px; }
+
+        /* Numbered markers on the main screenshot */
+        .annotated { position: relative; }
+
+        .marker {
+            position: absolute;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #ffd400;
+            color: #000;
+            border: 2px solid #000;
+            font-weight: 800;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6px 24px;
+            list-style: none;
+            padding: 0;
+            margin-top: 16px;
+        }
+
+        .legend li { display: flex; gap: 10px; align-items: baseline; margin: 0; }
+
+        .legend b.dot {
+            flex-shrink: 0;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: #ffd400;
+            border: 2px solid #000;
+            font-size: 12px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 12px;
+            font-size: 0.95rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--line);
+            vertical-align: top;
+        }
+
+        th { background: var(--bg); font-size: 0.85rem; text-transform: uppercase; letter-spacing: 0.03em; color: var(--muted); }
+
+        kbd {
+            display: inline-block;
+            min-width: 26px;
+            text-align: center;
+            font-family: inherit;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border: 1px solid #c9ced4;
+            border-bottom-width: 3px;
+            border-radius: 6px;
+            background: #fafbfc;
+        }
+
+        .btn {
+            display: inline-block;
+            min-width: 30px;
+            text-align: center;
+            font-weight: 800;
+            font-size: 0.85rem;
+            padding: 2px 9px;
+            border-radius: 999px;
+            border: 2px solid #333;
+            background: white;
+        }
+
+        .btn.gray { background: #666; color: white; border-color: #555; border-radius: 6px; }
+        .btn.green { background: var(--green); color: white; border-color: #2e7d32; }
+        .btn.w { color: var(--red); }
+
+        .tag {
+            display: inline-block;
+            font-weight: 700;
+            font-size: 0.85rem;
+            padding: 1px 10px;
+            border-radius: 6px;
+            background: #e9ecef;
+            color: var(--blue);
+            white-space: nowrap;
+        }
+
+        .tag.rest { color: var(--orange); }
+        .tag.tie { color: var(--red); }
+        .tag.end { color: #333; }
+
+        .note {
+            border-radius: 10px;
+            padding: 12px 16px;
+            margin-top: 14px;
+            background: var(--tip);
+            border-left: 5px solid var(--green);
+        }
+
+        .note.warn { background: var(--warn); border-left-color: var(--orange); }
+
+        /* Round flow */
+        .flow {
+            list-style: none;
+            padding: 0;
+            margin-top: 14px;
+            counter-reset: step;
+        }
+
+        .flow > li {
+            position: relative;
+            padding: 0 0 18px 46px;
+            margin: 0;
+            counter-increment: step;
+        }
+
+        .flow > li::before {
+            content: counter(step);
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: var(--navy);
+            color: white;
+            font-weight: 700;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .flow > li::after {
+            content: "";
+            position: absolute;
+            left: 14px;
+            top: 32px;
+            bottom: 2px;
+            width: 2px;
+            background: var(--line);
+        }
+
+        .flow > li:last-child::after { display: none; }
+        section.sanda .flow > li::before { background: var(--blue); }
+        section.shuai .flow > li::before { background: var(--red); }
+
+        .branch {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+            margin-top: 10px;
+        }
+
+        .branch > div {
+            border: 1px solid var(--line);
+            border-radius: 10px;
+            padding: 12px 14px;
+        }
+
+        .branch h4 { font-size: 0.95rem; margin-bottom: 4px; }
+
+        footer {
+            text-align: center;
+            color: var(--muted);
+            font-size: 0.85rem;
+            padding: 0 20px 40px;
+        }
+
+        @media (max-width: 700px) {
+            body { font-size: 16px; }
+            header h1 { font-size: 1.5rem; }
+            .header-inner img { width: 60px; height: 60px; }
+            section { padding: 20px 18px; }
+            .pair, .branch, .legend { grid-template-columns: 1fr; }
+            .marker { width: 22px; height: 22px; font-size: 11px; }
+            th, td { padding: 8px 5px; }
+            kbd { min-width: 22px; padding: 2px 5px; }
+        }
+
+        @media print {
+            body { background: white; font-size: 12pt; }
+            nav.toc { display: none; }
+            header { background: none; color: black; padding: 0 0 12px; }
+            header p { opacity: 1; }
+            section { box-shadow: none; border: 1px solid #ddd; break-inside: avoid-page; }
+            figure { break-inside: avoid; }
+            .marker { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="header-inner">
+            <img src="images/logo_fed.png" alt="Federación Galega de Kung Fu">
+            <div>
+                <h1>Manual del Contador Kung Fu</h1>
+                <p>Marcador y cronómetro para combates de Sanda y Shuai Jiao · Federación Galega de Kung Fu</p>
+            </div>
+        </div>
+    </header>
+
+    <nav class="toc" aria-label="Índice">
+        <ul>
+            <li><a href="#empezar">Empezar</a></li>
+            <li><a href="#pantalla">La pantalla</a></li>
+            <li><a href="#preparar">Preparar</a></li>
+            <li><a href="#puntuar">Puntuar</a></li>
+            <li><a href="#cronometro">Cronómetro</a></li>
+            <li><a href="#sanda" class="sanda">Sanda</a></li>
+            <li><a href="#shuaijiao" class="shuai">Shuai Jiao</a></li>
+            <li><a href="#reiniciar">Terminar y reiniciar</a></li>
+            <li><a href="#historial">Historial y Excel</a></li>
+            <li><a href="#actualizar">Actualizaciones</a></li>
+            <li><a href="#teclado">Teclado</a></li>
+            <li><a href="#dudas">Dudas</a></li>
+        </ul>
+    </nav>
+
+    <main>
+        <!-- 1 -->
+        <section id="empezar">
+            <h2><span class="num">1</span>Empezar</h2>
+            <ol>
+                <li>Descomprime el <b>.zip</b> (en Windows: clic derecho &gt; <i>Extraer todo…</i>).</li>
+                <li>Abre <b>counter.html</b> con <b>Google Chrome</b> o <b>Microsoft Edge</b>.</li>
+                <li>Pulsa <kbd>F11</kbd> para verlo a pantalla completa en el proyector (en Mac: <kbd>Ctrl</kbd> + <kbd>⌘</kbd> + <kbd>F</kbd>).</li>
+            </ol>
+            <p class="note">No necesita internet ni instalar nada. Todo se guarda solo en el navegador del ordenador.</p>
+        </section>
+
+        <!-- 2 -->
+        <section id="pantalla">
+            <h2><span class="num">2</span>La pantalla</h2>
+            <figure>
+                <div class="annotated">
+                    <img src="images/manual/01-pantalla-principal.jpg" alt="Pantalla principal del contador durante un combate">
+                    <span class="marker" style="left:39%;top:10%">1</span>
+                    <span class="marker" style="left:3.2%;top:29%">2</span>
+                    <span class="marker" style="left:5%;top:41%">3</span>
+                    <span class="marker" style="left:30%;top:64%">4</span>
+                    <span class="marker" style="left:8.8%;top:76%">5</span>
+                    <span class="marker" style="left:39.4%;top:30%">6</span>
+                    <span class="marker" style="left:44.2%;top:51%">7</span>
+                    <span class="marker" style="left:42.2%;top:63%">8</span>
+                    <span class="marker" style="left:41.8%;top:73%">9</span>
+                    <span class="marker" style="left:93.6%;top:88%">10</span>
+                </div>
+                <figcaption>Combate de Sanda en el primer asalto.</figcaption>
+            </figure>
+            <ul class="legend">
+                <li><b class="dot">1</b><span>Logo y nombre de la federación</span></li>
+                <li><b class="dot">6</b><span>Cronómetro</span></li>
+                <li><b class="dot">2</b><span>Nombre del competidor azul</span></li>
+                <li><b class="dot">7</b><span>Asalto en curso o descanso</span></li>
+                <li><b class="dot">3</b><span>Puntos del azul</span></li>
+                <li><b class="dot">8</b><span>Iniciar, pausar y reiniciar</span></li>
+                <li><b class="dot">4</b><span>Amonestaciones del azul</span></li>
+                <li><b class="dot">9</b><span>Peso y categoría</span></li>
+                <li><b class="dot">5</b><span>Botones de puntuación</span></li>
+                <li><b class="dot">10</b><span>Historial de combates</span></li>
+            </ul>
+            <p style="margin-top:14px">El competidor <b style="color:var(--red)">rojo</b>, a la derecha, funciona igual que el azul.</p>
+        </section>
+
+        <!-- 3 -->
+        <section id="preparar">
+            <h2><span class="num">3</span>Preparar el combate</h2>
+            <h3>Nombres, peso y categoría</h3>
+            <p>Haz clic sobre el texto y escribe. Para terminar, haz clic en cualquier otra parte de la pantalla. Mientras escribes, las teclas no suman puntos.</p>
+            <h3>Logo y federación</h3>
+            <p>Clic en la <b>imagen</b> del logo para elegir otra desde el ordenador. Clic en el <b>texto</b> de debajo para cambiarlo.</p>
+            <h3>Tiempos y modalidad</h3>
+            <p>Con el cronómetro parado, haz clic sobre él:</p>
+            <figure class="small">
+                <img src="images/manual/02-configurar.png" alt="Ventana Configurar Combate">
+                <figcaption>Tiempos en minutos:segundos (por ejemplo <b>3:00</b> o <b>1:30</b>).</figcaption>
+            </figure>
+            <ul style="margin-top:12px">
+                <li><b>Tiempo de asalto</b> y <b>tiempo de descanso</b>.</li>
+                <li><b>Modo de combate:</b> Sanda o Shuai Jiao. Cambia cómo termina el combate (ver <a href="#sanda">Sanda</a> y <a href="#shuaijiao">Shuai Jiao</a>).</li>
+            </ul>
+            <p class="note">Peso, categoría, logo, tiempos y modalidad <b>se mantienen</b> entre combates. Solo hay que cambiar los nombres.</p>
+        </section>
+
+        <!-- 4 -->
+        <section id="puntuar">
+            <h2><span class="num">4</span>Puntuar</h2>
+            <div class="pair">
+                <figure>
+                    <img src="images/manual/03-competidor.png" alt="Marcador y botones del competidor azul">
+                    <figcaption>Marcador, amonestaciones (cuadro blanco) y botones.</figcaption>
+                </figure>
+                <table>
+                    <thead><tr><th>Botón</th><th>Qué hace</th></tr></thead>
+                    <tbody>
+                        <tr><td><span class="btn">1</span></td><td>+1 punto</td></tr>
+                        <tr><td><span class="btn">3</span></td><td>+3 puntos</td></tr>
+                        <tr><td><span class="btn w">W</span></td><td>Amonestación: suma 1 al cuadro blanco y <b>1 punto al rival</b></td></tr>
+                        <tr><td><span class="btn gray">-1</span></td><td>Quita 1 punto</td></tr>
+                        <tr><td><span class="btn gray">-3</span></td><td>Quita 3 puntos</td></tr>
+                        <tr><td><span class="btn gray">-W</span></td><td>Quita la amonestación y el punto que se le dio al rival</td></tr>
+                    </tbody>
+                </table>
+            </div>
+            <p class="note">¿Te equivocaste? Corrige con los botones grises. Los puntos nunca bajan de 0.</p>
+            <h3>Con el teclado</h3>
+            <table>
+                <thead><tr><th></th><th>+1</th><th>+3</th><th>W</th><th>-1</th><th>-3</th><th>-W</th></tr></thead>
+                <tbody>
+                    <tr><td><b style="color:var(--blue)">Azul</b></td><td><kbd>Q</kbd></td><td><kbd>W</kbd></td><td><kbd>E</kbd></td><td><kbd>A</kbd></td><td><kbd>S</kbd></td><td><kbd>D</kbd></td></tr>
+                    <tr><td><b style="color:var(--red)">Rojo</b></td><td><kbd>U</kbd></td><td><kbd>I</kbd></td><td><kbd>O</kbd></td><td><kbd>J</kbd></td><td><kbd>K</kbd></td><td><kbd>L</kbd></td></tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- 5 -->
+        <section id="cronometro">
+            <h2><span class="num">5</span>Cronómetro</h2>
+            <ul>
+                <li><b>▶</b> inicia y <b>⏸</b> pausa. También con la <kbd>barra espaciadora</kbd>.</li>
+                <li>Al llegar a <b>0:00</b> suena un pitido y pasa solo al descanso o al siguiente asalto, sin parar el tiempo.</li>
+                <li>Debajo se indica el asalto: <span class="tag">Asalto 1/2</span> = primer asalto de dos.</li>
+            </ul>
+            <div class="pair">
+                <figure class="crop">
+                    <img src="images/manual/04-centro-combate.png" alt="Cronómetro durante el asalto">
+                    <figcaption>Asalto: cronómetro negro.</figcaption>
+                </figure>
+                <figure class="crop">
+                    <img src="images/manual/05-descanso.png" alt="Cronómetro durante el descanso">
+                    <figcaption>Descanso: cronómetro naranja.</figcaption>
+                </figure>
+            </div>
+        </section>
+
+        <!-- 6 -->
+        <section id="sanda" class="sanda">
+            <h2><span class="num">6</span>Sanda</h2>
+            <p>Dos asaltos. Si hay empate, se juega un tercero.</p>
+            <ol class="flow">
+                <li><span class="tag">Asalto 1/2</span> → descanso → <span class="tag">Asalto 2/2</span></li>
+                <li>
+                    Al acabar el asalto 2 <b>siempre hay descanso</b>: es el tiempo del juez para meter el resultado.
+                    El marcador del asalto cambia en directo según la puntuación:
+                    <div class="pair">
+                        <figure class="crop">
+                            <img src="images/manual/06c-sanda-descanso-sin-empate-centro.png" alt="Descanso sin empate, Asalto 2/2">
+                            <figcaption>Sin empate: <b>2/2</b>.</figcaption>
+                        </figure>
+                        <figure class="crop">
+                            <img src="images/manual/06-sanda-descanso-empate.png" alt="Descanso con empate, Asalto 2/3">
+                            <figcaption>Empate: pasa a <b>2/3</b>.</figcaption>
+                        </figure>
+                    </div>
+                </li>
+                <li>
+                    Al terminar ese descanso:
+                    <div class="branch">
+                        <div>
+                            <h4>Sin empate</h4>
+                            <p>El combate termina: <span class="tag end">FIN DEL COMBATE</span></p>
+                        </div>
+                        <div>
+                            <h4>Con empate</h4>
+                            <p>Empieza el tercer asalto: <span class="tag">Asalto 3/3</span></p>
+                        </div>
+                    </div>
+                    <figure class="crop">
+                        <img src="images/manual/07-sanda-asalto-3.png" alt="Tercer asalto, Asalto 3/3">
+                        <figcaption>Tercer asalto.</figcaption>
+                    </figure>
+                </li>
+                <li>
+                    Al acabar el asalto 3 el combate termina siempre. Si sigue el empate, aparece
+                    <span class="tag tie">EMPATE · DECISIÓN DEL JUEZ</span>: el juez suma el punto de desempate con los botones
+                    y el aviso cambia a <span class="tag end">FIN DEL COMBATE</span>.
+                    <figure>
+                        <img src="images/manual/08-sanda-empate-juez.jpg" alt="Empate al final del tercer asalto, esperando la decisión del juez">
+                        <figcaption>Empate tras el tercer asalto: falta el punto del juez.</figcaption>
+                    </figure>
+                </li>
+            </ol>
+        </section>
+
+        <!-- 7 -->
+        <section id="shuaijiao" class="shuai">
+            <h2><span class="num">7</span>Shuai Jiao</h2>
+            <p>Dos asaltos fijos.</p>
+            <ol class="flow">
+                <li><span class="tag">Asalto 1/2</span> → descanso → <span class="tag">Asalto 2/2</span></li>
+                <li>
+                    Al acabar el asalto 2 el combate termina <b>sin otro descanso</b>: <span class="tag end">FIN DEL COMBATE</span>.
+                    Si hay empate, aparece <span class="tag tie">EMPATE · DECISIÓN DEL JUEZ</span> hasta que el juez sume el punto.
+                    <div class="pair">
+                        <figure class="crop">
+                            <img src="images/manual/10-shuaijiao-asalto-2.png" alt="Shuai Jiao, segundo asalto">
+                            <figcaption>Segundo y último asalto.</figcaption>
+                        </figure>
+                        <figure class="crop">
+                            <img src="images/manual/10b-shuaijiao-fin.png" alt="Shuai Jiao, fin del combate">
+                            <figcaption>Fin del combate.</figcaption>
+                        </figure>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <!-- 8 -->
+        <section id="reiniciar">
+            <h2><span class="num">8</span>Terminar y reiniciar</h2>
+            <div class="pair">
+                <div>
+                    <p>Cuando el combate termina, <b>▶</b> y <b>⏸</b> se ponen en <b>gris</b>: la única opción es el botón verde <span class="btn green">↻</span>.</p>
+                    <p>Los puntos se pueden seguir tocando (para el desempate o para corregir).</p>
+                </div>
+                <figure class="crop" style="margin-top:0">
+                    <img src="images/manual/09-fin-combate.png" alt="Combate terminado con los botones en gris">
+                    <figcaption>Combate terminado.</figcaption>
+                </figure>
+            </div>
+            <h3>Pasar al siguiente combate</h3>
+            <p>Pulsa el botón verde <span class="btn green">↻</span> (o <kbd>Esc</kbd>) y confirma con <b>Reiniciar</b>:</p>
+            <figure>
+                <img src="images/manual/11-reiniciar.png" alt="Ventana Reiniciar Combate">
+            </figure>
+            <ul style="margin-top:12px">
+                <li><b>Se guarda</b> el combate en el historial.</li>
+                <li><b>Se pone a cero:</b> puntos, amonestaciones, nombres, cronómetro y asalto.</li>
+                <li><b>Se mantiene:</b> peso, categoría, logo, tiempos y modalidad.</li>
+            </ul>
+            <p class="note warn">El botón verde se puede usar en cualquier momento, también a mitad de combate: guarda lo que haya en ese momento. Los combates que no llegaron a empezar (sin tiempo ni puntos) no se guardan.</p>
+        </section>
+
+        <!-- 9 -->
+        <section id="historial">
+            <h2><span class="num">9</span>Historial y Excel</h2>
+            <p>Botón azul <b>📋</b> abajo a la derecha. Muestra todos los combates guardados, del más reciente al más antiguo.</p>
+            <figure class="small" style="max-width:none">
+                <img src="images/manual/12-historial.png" alt="Ventana Historial de Combates" style="max-width:560px;width:100%">
+            </figure>
+            <ul style="margin-top:12px">
+                <li><b>Descargar Excel:</b> crea <code>historial_combates_AAAA-MM-DD.xlsx</code> con fecha, modalidad, peso, categoría, competidores, puntos, amonestaciones, ganador, asaltos, duración y la cronología de los puntos.</li>
+                <li><b>Limpiar Historial:</b> borra todos los combates (pide confirmación). <b>No se puede deshacer.</b></li>
+                <li>Bajo el título aparece la <b>versión</b> instalada.</li>
+            </ul>
+            <p class="note warn">Descarga el Excel al terminar cada competición, antes de limpiar el historial.</p>
+        </section>
+
+        <!-- 10 -->
+        <section id="actualizar">
+            <h2><span class="num">10</span>Actualizaciones</h2>
+            <p>Si el ordenador tiene internet, al abrir la app comprueba si hay una versión nueva y muestra este aviso abajo a la izquierda:</p>
+            <figure class="small">
+                <img src="images/manual/13-aviso-actualizacion.png" alt="Aviso de nueva versión disponible">
+            </figure>
+            <ol style="margin-top:12px">
+                <li>Descarga el Excel del historial como copia de seguridad.</li>
+                <li>Pulsa <b>Descargar</b> y descomprime el .zip <b>encima de la carpeta anterior</b>, reemplazando los archivos.</li>
+                <li>Ábrelo con el <b>mismo navegador</b> de siempre: el historial sigue ahí.</li>
+            </ol>
+            <p class="note">Sin internet no aparece ningún aviso y la app funciona igual. La ✕ oculta el aviso hasta la próxima vez que se abra.</p>
+        </section>
+
+        <!-- 11 -->
+        <section id="teclado">
+            <h2><span class="num">11</span>Atajos de teclado</h2>
+            <table>
+                <thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
+                <tbody>
+                    <tr><td><kbd>Q</kbd> <kbd>W</kbd> <kbd>E</kbd></td><td>Azul: +1 · +3 · amonestación</td></tr>
+                    <tr><td><kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd></td><td>Azul: -1 · -3 · quitar amonestación</td></tr>
+                    <tr><td><kbd>U</kbd> <kbd>I</kbd> <kbd>O</kbd></td><td>Rojo: +1 · +3 · amonestación</td></tr>
+                    <tr><td><kbd>J</kbd> <kbd>K</kbd> <kbd>L</kbd></td><td>Rojo: -1 · -3 · quitar amonestación</td></tr>
+                    <tr><td><kbd>Espacio</kbd></td><td>Iniciar / pausar el cronómetro</td></tr>
+                    <tr><td><kbd>Esc</kbd></td><td>Reiniciar combate (pide confirmación). Si hay una ventana abierta, la cierra.</td></tr>
+                </tbody>
+            </table>
+            <p class="note">Las teclas no funcionan mientras se escribe un nombre o hay una ventana abierta.</p>
+        </section>
+
+        <!-- 12 -->
+        <section id="dudas">
+            <h2><span class="num">12</span>Dudas frecuentes</h2>
+            <h3>¿Se pierde algo si cierro o recargo la página?</h3>
+            <p>No. Se guarda solo cada 2 segundos: puntos, nombres, tiempo y asalto. Al volver, el cronómetro queda en pausa: pulsa ▶.</p>
+            <h3>¿Dónde se guarda el historial?</h3>
+            <p>En el navegador de ese ordenador, no en la carpeta. Si cambias de navegador o borras los datos de navegación, se pierde: exporta el Excel.</p>
+            <h3>Las teclas no suman puntos</h3>
+            <p>Haz clic en una zona vacía de la pantalla (puede que estés escribiendo en un nombre) o cierra la ventana que esté abierta.</p>
+            <h3>No puedo cambiar los tiempos</h3>
+            <p>Pausa el cronómetro y vuelve a hacer clic sobre él.</p>
+            <h3>▶ está en gris</h3>
+            <p>El combate ha terminado. Pulsa el botón verde para guardarlo y empezar el siguiente.</p>
+        </section>
+    </main>
+
+    <footer>Contador Kung Fu · Federación Galega de Kung Fu</footer>
+</body>
+</html>

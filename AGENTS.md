@@ -269,7 +269,8 @@ See `PUBLICAR.md`. Users get a `.zip`; the app checks for a newer version on sta
 - Version shown in the history modal (`#appVersion`)
 - Release: GitHub Action `.github/workflows/release.yml` (manual, on `main`, input `version` + `notes`) → `.github/release/build.sh` (bump + zip into `dist/`, git-ignored) → writes `version.json` → commit + tag on `main` → `gh release create` with the zip. Uses `github.token`, no secrets
 - Git identity for this repo is the personal account (`juanwilde`, personal email, SSH host alias `github-personal`) — never the work account
-- Zip contents: `counter.html`, `counter.css`, `counter.js`, `images/logo_fed.png`, `LEEME.txt` (from `.github/release/LEEME.txt`)
+- Zip contents: `counter.html`, `counter.css`, `counter.js`, `manual.html`, `images/logo_fed.png`, `images/manual/`, `LEEME.txt` (from `.github/release/LEEME.txt`)
+- `manual.html` is the end-user manual (Spanish) with screenshots in `images/manual/`. **Keep it in sync** when behaviour or UI changes; screenshots are 1600×900 captures (full screens as .jpg, details as .png); regenerate them with `.github/manual/capture.js` (instructions in its header)
 - Users may be on Windows: anything user-facing must work by double-clicking `counter.html` in Chrome/Edge, no installs
 
 ## Notes for Agents

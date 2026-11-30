@@ -7,6 +7,10 @@ CÓMO ABRIRLO
    Recomendado: Google Chrome o Microsoft Edge.
    No necesita internet para funcionar.
 
+MANUAL
+Abre "manual.html" (doble clic) para ver todo lo que se puede hacer, con
+capturas de pantalla: puntuación, cronómetro, Sanda, Shuai Jiao, historial...
+
 ACTUALIZACIONES
 Al abrirlo con internet, si hay una versión nueva aparece un aviso abajo a la
 izquierda con el botón "Descargar".

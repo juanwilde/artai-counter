@@ -29,8 +29,9 @@ rm -f counter.js.bak counter.html.bak
 # Package only what end users need
 rm -rf dist
 mkdir -p dist/artai-counter/images
-cp counter.html counter.css counter.js dist/artai-counter/
+cp counter.html counter.css counter.js manual.html dist/artai-counter/
 cp images/logo_fed.png dist/artai-counter/images/
+cp -R images/manual dist/artai-counter/images/manual
 cp .github/release/LEEME.txt dist/artai-counter/LEEME.txt
 (cd dist && zip -qr artai-counter.zip artai-counter)
 
