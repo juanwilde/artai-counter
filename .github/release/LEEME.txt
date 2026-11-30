@@ -1,0 +1,25 @@
+CONTADOR KUNG FU - Federación Galega de Kung Fu
+================================================
+
+CÓMO ABRIRLO
+1. Descomprime el .zip (en Windows: clic derecho > "Extraer todo...").
+2. Abre la carpeta "artai-counter" y haz doble clic en "counter.html".
+   Recomendado: Google Chrome o Microsoft Edge.
+   No necesita internet para funcionar.
+
+ACTUALIZACIONES
+Al abrirlo con internet, si hay una versión nueva aparece un aviso abajo a la
+izquierda con el botón "Descargar".
+
+Para actualizar SIN perder el historial de combates:
+1. Antes de actualizar, abre el historial (botón azul) y pulsa "Descargar Excel"
+   como copia de seguridad.
+2. Descarga el .zip nuevo y descomprímelo ENCIMA de la carpeta anterior,
+   reemplazando los archivos.
+3. Ábrelo con el mismo navegador de siempre.
+
+El historial se guarda en el navegador, no en la carpeta: si cambias de
+navegador o borras los datos de navegación, se pierde. Exporta el Excel al
+terminar cada competición.
+
+La versión instalada aparece en la ventana del historial.

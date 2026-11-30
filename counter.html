@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Contador Kung Fu - Federación Galega de Kung Fu</title>
-    <link rel="stylesheet" href="counter.css?v=1.0.0">
+    <link rel="stylesheet" href="counter.css?v=1.3.0">
 </head>
 <body>
     <!-- Timer Settings Modal -->
@@ -36,41 +36,17 @@
     <!-- Save and Reset Modal -->
     <div class="modal-overlay" id="saveAndResetModal">
         <div class="modal-content">
-            <h3>Guardar y Reiniciar</h3>
-            <p>¿Guardar los resultados del combate actual y reiniciar para un nuevo combate?</p>
+            <h3>Reiniciar Combate</h3>
+            <p>Los resultados del combate actual se guardarán en el historial y el marcador se pondrá a cero. ¿Continuar?</p>
             <div class="modal-buttons">
                 <button class="modal-btn cancel-btn" onclick="closeSaveAndResetModal()">Cancelar</button>
-                <button class="modal-btn save-btn" onclick="confirmSaveAndReset()">Guardar y Reiniciar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Confirm Reset Modal -->
-    <div class="modal-overlay" id="confirmResetModal">
-        <div class="modal-content">
-            <h3>Reiniciar Combate</h3>
-            <p>¿Reiniciar el combate sin guardar?</p>
-            <div class="modal-buttons">
-                <button class="modal-btn cancel-btn" onclick="closeConfirmResetModal()">Cancelar</button>
-                <button class="modal-btn save-btn" onclick="confirmResetTimer()">Reiniciar</button>
-            </div>
-        </div>
-    </div>
-
-    <!-- Confirm Hard Reset Modal -->
-    <div class="modal-overlay" id="confirmHardResetModal">
-        <div class="modal-content">
-            <h3>Reiniciar Completamente</h3>
-            <p>¿Reiniciar completamente? Esto borrará todos los datos guardados.</p>
-            <div class="modal-buttons">
-                <button class="modal-btn cancel-btn" onclick="closeConfirmHardResetModal()">Cancelar</button>
-                <button class="modal-btn" style="background: #ff4444; color: white;" onclick="confirmHardReset()">Reiniciar</button>
+                <button class="modal-btn save-btn" onclick="confirmSaveAndReset()">Reiniciar</button>
             </div>
         </div>
     </div>
 
     <!-- Confirm Clear History Modal -->
-    <div class="modal-overlay" id="confirmClearHistoryModal">
+    <div class="modal-overlay modal-top" id="confirmClearHistoryModal">
         <div class="modal-content">
             <h3>Limpiar Historial</h3>
             <p>¿Está seguro de que desea eliminar todo el historial?</p>
@@ -82,7 +58,7 @@
     </div>
 
     <!-- Alert Modal -->
-    <div class="modal-overlay" id="alertModal">
+    <div class="modal-overlay modal-top" id="alertModal">
         <div class="modal-content">
             <h3>Alerta</h3>
             <p id="alertMessage"></p>
@@ -139,16 +115,13 @@
                 <div class="timer-display" id="timerDisplay">3:00</div>
                 <div class="timer-mode-display" id="timerMode">COMBATE</div>
                 <div class="timer-controls">
-                    <button class="timer-btn" onclick="startTimer()" title="Iniciar (Espacio)">
+                    <button class="timer-btn" id="startBtn" onclick="startTimer()" title="Iniciar (Espacio)" aria-label="Iniciar">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
                     </button>
-                    <button class="timer-btn" onclick="pauseTimer()" title="Pausar (Espacio)">
+                    <button class="timer-btn" id="pauseBtn" onclick="pauseTimer()" title="Pausar (Espacio)" aria-label="Pausar">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
                     </button>
-                    <button class="timer-btn" onclick="showConfirmResetModal()" title="Reiniciar timer (R)">
-                        <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/></svg>
-                    </button>
-                    <button class="timer-btn reset-all-btn" onclick="showSaveAndResetModal()" title="Guardar y reiniciar (Escape)">
+                    <button class="timer-btn reset-all-btn" onclick="showSaveAndResetModal()" title="Reiniciar combate y guardar resultados (Escape)" aria-label="Reiniciar combate y guardar resultados">
                         <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 6v3l4-4-4-4v3c-4.42 0-8 3.58-8 8 0 1.57.46 3.03 1.24 4.26L6.7 14.8A5.87 5.87 0 016 12c0-3.31 2.69-6 6-6zm6.76 1.74L17.3 9.2c.44.84.7 1.79.7 2.8 0 3.31-2.69 6-6 6v-3l-4 4 4 4v-3c4.42 0 8-3.58 8-8 0-1.57-.46-3.03-1.24-4.26z"/></svg>
                     </button>
                 </div>
@@ -187,6 +160,17 @@
         </div>
     </div>
 
+    <!-- Update available banner (shown by checkForUpdates) -->
+    <div class="update-banner" id="updateBanner" role="status">
+        <div class="update-banner-text">
+            <strong>Nueva versión <span id="updateVersion"></span> disponible</strong>
+            <span class="update-banner-current">(tienes la <span id="updateCurrentVersion"></span>)</span>
+            <span class="update-banner-notes" id="updateNotes"></span>
+        </div>
+        <a class="update-banner-download" id="updateDownload" href="#" target="_blank" rel="noopener">Descargar</a>
+        <button class="update-banner-close" onclick="closeUpdateBanner()" title="Cerrar" aria-label="Cerrar aviso">✕</button>
+    </div>
+
     <!-- History button -->
     <button class="history-btn" id="historyBtn" title="Ver historial">📋</button>
 
@@ -194,17 +178,18 @@
     <div class="modal-overlay" id="historyModal">
         <div class="modal-content history-modal-content">
             <h3>Historial de Combates</h3>
+            <div class="app-version" id="appVersion"></div>
             <div class="history-list" id="historyList">
                 <!-- History items will be inserted here -->
             </div>
             <div class="modal-buttons">
                 <button class="modal-btn cancel-btn" onclick="closeHistoryModal()">Cerrar</button>
-                <button class="modal-btn save-btn" onclick="downloadHistoryCSV()">Descargar CSV</button>
+                <button class="modal-btn save-btn" onclick="downloadHistoryXLSX()">Descargar Excel</button>
                 <button class="modal-btn" style="background: #ff4444; color: white;" onclick="clearHistory()">Limpiar Historial</button>
             </div>
         </div>
     </div>
 
-    <script src="counter.js?v=1.0.0"></script>
+    <script src="counter.js?v=1.3.0"></script>
 </body>
 </html>

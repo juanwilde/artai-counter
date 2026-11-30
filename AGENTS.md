@@ -46,10 +46,10 @@
 1. **Timer Settings Modal** (`#timerModal`) — Configure round and rest durations
 2. **Header** — Federation logo (click to upload custom image) + federation name (`contenteditable`)
 3. **Blue Player Section** (`#bluePlayerName`, `#blueScore`, `#bluePenalties`) — Left side
-4. **Center Section** — Digital timer (`#timerDisplay`), mode indicator (`COMBATE`/`DESCANSO`), timer controls (Play/Pause/Reset/Hard Reset), weight class & category (both `contenteditable`)
+4. **Center Section** — Digital timer (`#timerDisplay`), mode indicator (`COMBATE`/`DESCANSO`), timer controls (Play/Pause/Reset), weight class & category (both `contenteditable`)
 5. **Red Player Section** (`#redPlayerName`, `#redScore`, `#redPenalties`) — Right side
 6. **History Button** — Floating button (`#historyBtn`) to open match history
-7. **History Modal** (`#historyModal`) — Past matches list + CSV download + clear history
+7. **History Modal** (`#historyModal`) — Past matches list + Excel (.xlsx) download + clear history
 
 ---
 
@@ -66,7 +66,12 @@
 ### Timer
 - Default round: 3 minutes
 - Default rest: 1 minute
-- Auto-switching: At 0:00, beeps and switches between `COMBATE` and `DESCANSO`
+- Auto-switching: At 0:00, beeps and switches between round (`Asalto X/Y`) and `DESCANSO`
+- **Match end** (`isLastRound()` / `finishMatch()`): no rest after the last round; timer stops at 0:00, `matchFinished = true`, Play/Pause (`#startBtn`, `#pauseBtn`) are `disabled` (grey) and Space does nothing until reset. `updateModeDisplay()` toggles them
+  - **Shuai Jiao:** always ends after round 2
+  - **Sanda:** round 2 is always followed by a rest — the judge's time to enter the result. During that rest the label follows the score live (`DESCANSO · Asalto 2/2` ↔ `2/3` when tied; `refreshMaxRounds()`). When the rest ends: not tied → match ends; tied → `Asalto 3/3`, which always ends the match
+  - Rest label is `DESCANSO · Asalto X/Y`
+  - If tied when it ends, label shows `EMPATE · DECISIÓN DEL JUEZ`; once the judge adds the deciding point it changes to `FIN DEL COMBATE`
 - Visual feedback: Orange background during rest, black during combat
 - Round tracking: Tracks rounds completed
 
@@ -86,17 +91,13 @@
 | `K` | Red -3 |
 | `L` | Red -Warning |
 | `Space` | Start/Pause timer |
-| `R` | Reset timer |
-| `Escape` | Soft reset match |
-| `F` | End match & save to history (preserves settings) |
+| `Escape` | Open the reset modal (save match to history + reset counter). While any modal is open, Escape closes it and all other shortcuts are disabled |
 
 ### Timer Controls (Center Section)
 All timer buttons are circular, evenly sized, and use inline SVG icons for consistent cross-platform rendering:
 - **▶ Play** (white, gray hover) — `title="Iniciar (Espacio)"`
 - **⏸ Pause** (white, gray hover) — `title="Pausar (Espacio)"`
-- **↻ Reset Timer** (white, gray hover) — `title="Reiniciar timer (R)"`
-- **🔄 Hard Reset** (red `#ff4444`, darker red hover) — `title="Reiniciar todo"`
-- **🏁 End Match** (green `#4CAF50`, darker green hover) — `title="Finalizar combate (F)"`
+- **🔄 Reset** (green `#4CAF50`, `.reset-all-btn`) — the ONLY reset. Opens `#saveAndResetModal`; confirming saves the match to history and zeroes the counter (scores, penalties, names, timer, round). Weight/category/logo/timer settings/combat mode are kept.
 
 The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) for visual grouping.
 
@@ -114,11 +115,11 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 - **Survives page refresh**
 
 ### Match History
-- **Auto-saved on End Match** (`endMatch()` / 🏁 button / `F` key) — always saves the current match
-- **Auto-saved on Hard Reset** — also saves the current match before clearing all data
+- **Saved on Reset** (`confirmSaveAndReset()` → `saveCombatData()`) — the reset button / Escape stores the current match
+- Empty matches (timer never started, no points/warnings) are NOT saved
 - Duplicate prevention via `currentMatchId` — same match cannot be saved twice
-- History modal shows date, names, scores, penalties, weight, rounds
-- **CSV Export:** Downloadable as `historial_combates_YYYY-MM-DD.csv`
+- History modal shows date, combat mode, names, scores, penalties, weight, rounds
+- **Excel Export:** `downloadHistoryXLSX()` → `historial_combates_YYYY-MM-DD.xlsx`. Generated in-browser with no library (`buildXlsx()` + store-only `createZip()`), so it works offline. Header row bold + frozen + autofilter; scores are numeric cells.
 - Clear history option
 
 ---
@@ -143,6 +144,9 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
   isRestMode: boolean,
   timeRemaining: number,   // seconds left in current round/rest
   roundsCompleted: number,
+  currentRound: number,
+  maxRounds: number,       // 2, or 3 during a Sanda tiebreak round
+  matchFinished: boolean,  // last round ended; timer blocked until reset
   currentMatchId: string,  // unique ID to prevent duplicate history entries
   scoreEvents: Array,      // timeline of scoring events for current match
   matchStartTime: number,  // timestamp when match timer first started (ms)
@@ -155,6 +159,7 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 {
   matchId: string,         // unique ID to prevent duplicate saves
   date: string,            // ISO 8601
+  combatMode: string,      // 'sanda' | 'shuaijiao' (missing on older entries)
   bluePlayerName: string,
   redPlayerName: string,
   blueScore: number,
@@ -191,12 +196,11 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 | `playBeep()` | Web Audio API beep |
 | `openTimerModal()` / `closeTimerModal()` / `saveTimerSettings()` | Timer config UI |
 | `saveState()` / `loadState()` | localStorage persistence |
-| `resetMatch()` | Soft reset (Escape) — clears scores/timer/events, does NOT save |
-| `hardReset()` | Full reset + save to history + reset ALL settings |
-| `endMatch()` | End match + save to history, preserves settings for next match |
-| `saveMatchToHistory()` | Push current match to history array (prevents duplicates via `currentMatchId`, includes duration & score events) |
+| `showSaveAndResetModal()` / `confirmSaveAndReset()` | The single reset: save match to history + reset counter, preserving settings |
+| `saveCombatData()` | Push current match to history (skips empty matches, prevents duplicates via `currentMatchId`, includes duration, combat mode & score events) |
 | `openHistoryModal()` / `closeHistoryModal()` | History UI |
-| `downloadHistoryCSV()` | Export history as CSV (includes `Cronología Puntos Azul/Rojo` and `Duración Combate` columns) |
+| `downloadHistoryXLSX()` | Export history as .xlsx (adds `Modalidad` and `Ganador`; includes `Cronología Puntos Azul/Rojo` and `Duración Combate`) |
+| `buildXlsx()` / `createZip()` / `crc32()` | Dependency-free .xlsx writer |
 | `formatScoreEvents(events)` | Format event array into human-readable timeline string |
 | `clearHistory()` | Delete all history |
 | `setupLogoUpload()` | File input + FileReader for logo |
@@ -232,15 +236,14 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 2. **Timer Config:** Click timer display to set round/rest durations
 3. **During Match:** Space to start timer, keyboard shortcuts for scoring
 4. **End of Round:** Auto-beep + switch to rest mode
-5. **End of Match:** Click 🏁 (End Match) or press `F` — match saved to history, scores/names/timer reset, settings preserved
-6. **Post-Event:** Open history, download CSV with all results
+5. **End of Match:** Click the green reset button or press `Escape`, then confirm — match saved to history, scores/names/timer reset, settings preserved
+6. **Post-Event:** Open history, download Excel (.xlsx) with all results
 
 ### Tournament Workflow
 1. **Setup once:** Set weight class, category, logo, and timer settings for the tournament
-2. **Per Match:** Enter competitor names, run the match, press 🏁 or `F` to end and save
+2. **Per Match:** Enter competitor names, run the match, press the reset button or `Escape` to save and reset
 3. **Repeat:** Names and scores reset; weight/category/logo/timer settings stay the same
-4. **Hard Reset (🔄):** Only when you want to reset ALL settings back to defaults
-5. **Post-Event:** Open history, download CSV with all tournament results
+4. **Post-Event:** Open history, download Excel (.xlsx) with all tournament results
 
 ---
 
@@ -256,6 +259,19 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 
 ---
 
+## Distribution & Updates
+
+See `PUBLICAR.md`. Users get a `.zip`; the app checks for a newer version on start-up.
+- `APP_VERSION` (top of `counter.js`) is the single source of the version. **Do not bump by hand** — the release Action does it, together with the `?v=` query strings in `counter.html`
+- The repo `juanwilde/artai-counter` is **public**; it hosts both `version.json` (on `main`) and the Releases with the zip
+- `checkForUpdates()` fetches `version.json` via raw.githubusercontent (CORS `*`, works from `file://`). Newer → `#updateBanner` (bottom-left) linking to `releases/latest/download/artai-counter.zip`. Errors/offline are ignored silently
+- Banner dismissal is not persisted (only `kungfuCounter`/`matchHistory` localStorage keys are allowed)
+- Version shown in the history modal (`#appVersion`)
+- Release: GitHub Action `.github/workflows/release.yml` (manual, on `main`, input `version` + `notes`) → `.github/release/build.sh` (bump + zip into `dist/`, git-ignored) → writes `version.json` → commit + tag on `main` → `gh release create` with the zip. Uses `github.token`, no secrets
+- Git identity for this repo is the personal account (`juanwilde`, personal email, SSH host alias `github-personal`) — never the work account
+- Zip contents: `counter.html`, `counter.css`, `counter.js`, `images/logo_fed.png`, `LEEME.txt` (from `.github/release/LEEME.txt`)
+- Users may be on Windows: anything user-facing must work by double-clicking `counter.html` in Chrome/Edge, no installs
+
 ## Notes for Agents
 
 - **Do NOT introduce build tools or frameworks** — keep it vanilla HTML/CSS/JS
@@ -269,4 +285,5 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 - **No server-side code** — everything runs in the browser
 - **`timeRemaining` and `roundsCompleted` are persisted** — timer state survives page refresh
 - **`currentMatchId` prevents duplicate history entries** — same match cannot be saved twice
-- **Tournament workflow:** use `endMatch()` (🏁 button or `F` key) between matches to save results while keeping weight/category/logo/timer settings
+- **Single reset only:** there is one reset (save + reset counter). Do not reintroduce timer-only or hard-reset buttons unless asked
+- **Export is .xlsx, not CSV** — keep it dependency-free (no SheetJS/CDN); the app must work offline

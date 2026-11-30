@@ -1,0 +1,66 @@
+# Publica una versión nueva del contador.
+# GitHub > Actions > "Publicar versión" > Run workflow, e indica la versión.
+#
+# 1. Sube APP_VERSION en counter.js, los ?v= de counter.html y version.json
+#    (lo que consulta la app al abrirse); hace commit y tag en main.
+# 2. Genera artai-counter.zip y crea la Release con el .zip adjunto.
+#
+# No necesita secrets: usa el token propio de la Action.
+name: Publicar versión
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Versión nueva (X.Y.Z, mayor que la actual). Ej: 1.4.0'
+        required: true
+      notes:
+        description: 'Novedades (opcional, se muestran en el aviso de la app)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ inputs.version }}
+      NOTES: ${{ inputs.notes }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generar paquete
+        run: .github/release/build.sh "$VERSION"
+
+      - name: Actualizar version.json
+        run: |
+          jq -n --arg version "$VERSION" --arg notes "$NOTES" --arg date "$(date -u +%Y-%m-%d)" \
+            '{version: $version, notes: $notes, date: $date}' > version.json
+          cat version.json
+
+      - name: Commit y tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add counter.js counter.html version.json
+          git commit -m "Release v$VERSION"
+          git tag "v$VERSION"
+          git push origin "HEAD:main" "v$VERSION"
+
+      - name: Crear Release con el .zip
+        run: |
+          gh release create "v$VERSION" dist/artai-counter.zip \
+            --verify-tag \
+            --title "v$VERSION" \
+            --notes "${NOTES:-Versión $VERSION}"
+
+          echo "### Versión $VERSION publicada" >> "$GITHUB_STEP_SUMMARY"
+          echo "Descarga: https://github.com/${{ github.repository }}/releases/latest/download/artai-counter.zip" >> "$GITHUB_STEP_SUMMARY"

@@ -1,5 +1,19 @@
 # Cambios Implementados - Kung Fu Counter v2.0
 
+## v2.1 — Un único botón de reinicio y exportación a Excel
+
+- **Un solo botón de reinicio** (verde, tecla `Escape`): guarda el combate en el historial y pone el marcador a cero. Se mantienen peso, categoría, logo, tiempos y modalidad.
+- Eliminados el botón de "reiniciar timer" (tecla `R`) y el reinicio completo.
+- Los combates vacíos (sin iniciar el tiempo ni puntos) no se guardan.
+- Con un modal abierto, los atajos de teclado se desactivan y `Escape` lo cierra.
+- **Distribución en .zip con aviso de actualización:** al abrir la app con internet comprueba si hay versión nueva y muestra un aviso con el botón "Descargar". La versión instalada se ve en el historial. Publicación con la Action "Publicar versión" (ver `PUBLICAR.md`).
+- **Exportación a Excel (.xlsx)** en lugar de CSV: `historial_combates_AAAA-MM-DD.xlsx`, con columnas nuevas *Modalidad* y *Ganador*. Se genera en el navegador sin librerías, funciona sin conexión.
+- **Fin de combate automático:** tras el último asalto el tiempo se para en 0:00 sin ir a otro descanso.
+  - Shuai Jiao: termina al acabar el asalto 2.
+  - Sanda: tras el asalto 2 siempre hay descanso, que es el tiempo del juez para meter el resultado. Durante ese descanso el marcador pasa de "2/2" a "2/3" en cuanto hay empate (y vuelve si deja de haberlo). Al terminar el descanso: sin empate, fin del combate; con empate, empieza el asalto 3 ("Asalto 3/3"). Al acabar el 3 termina siempre; si sigue el empate muestra "EMPATE · DECISIÓN DEL JUEZ" hasta que el juez añade el punto de desempate.
+  - El descanso muestra el asalto: "DESCANSO · Asalto X/Y".
+  - Con el combate terminado, ▶ y ⏸ se muestran en gris (deshabilitados): la única opción es el botón verde de reinicio.
+
 ## Resumen de Mejoras
 
 ### 1. **Botón de Reset Simplificado**

@@ -1,3 +1,11 @@
+// App version - bumped by make-release.sh, do not edit by hand
+const APP_VERSION = '1.3.0';
+
+// Update check: version.json on main + the .zip attached to the latest Release
+const RELEASES_REPO = 'juanwilde/artai-counter';
+const UPDATE_CHECK_URL = `https://raw.githubusercontent.com/${RELEASES_REPO}/main/version.json`;
+const UPDATE_DOWNLOAD_URL = `https://github.com/${RELEASES_REPO}/releases/latest/download/artai-counter.zip`;
+
 // Game state
 let blueScore = 0;
 let redScore = 0;
@@ -15,8 +23,13 @@ let roundsCompleted = 0; // Track number of rounds completed
 
 // Combat mode state
 let combatMode = 'sanda'; // 'sanda' or 'shuaijiao'
-let maxRounds = 2; // Default for Sanda
+let maxRounds = 2; // Shown as "Asalto X/maxRounds"; Sanda goes to 3 on a tie
 let currentRound = 1;
+let matchFinished = false; // Last round ended: timer stopped until reset
+
+// Rounds per mode: both have 2 regular rounds; Sanda adds a 3rd only on a tie
+const REGULAR_ROUNDS = 2;
+const SANDA_TIEBREAK_ROUND = 3;
 
 // Tournament state
 let currentMatchId = null; // Unique ID for current match to prevent duplicate saves
@@ -26,6 +39,7 @@ let matchEndTime = null; // Timestamp when match ended
 
 // Initialize scores from display
 function init() {
+    document.getElementById('appVersion').textContent = `Versión ${APP_VERSION}`;
     updateScoreDisplay();
     updatePenaltyDisplay();
     updateTimerDisplay();
@@ -156,6 +170,9 @@ function recordScoreEvent(player, pointsChange) {
 function updateScoreDisplay() {
     document.getElementById('blueScore').textContent = blueScore;
     document.getElementById('redScore').textContent = redScore;
+    // The label depends on the score: Sanda rest after round 2 (2/2 vs 2/3)
+    // and the end of the match (tie -> judge decision)
+    updateModeDisplay();
 }
 
 function updatePenaltyDisplay() {
@@ -172,7 +189,7 @@ function updateTimerDisplay() {
 }
 
 function startTimer() {
-    if (isRunning) return;
+    if (isRunning || matchFinished) return;
 
     // Record match start time on first start
     if (!matchStartTime) {
@@ -198,18 +215,63 @@ function startTimer() {
 }
 
 function autoSwitchMode() {
-    // Automatically switch between round and rest mode
     if (isRestMode) {
-        // Rest finished, switch to round
+        if (isSandaDecisionRest() && blueScore !== redScore) {
+            // Rest after Sanda round 2 ended with no tie: match over
+            finishMatch();
+            return;
+        }
+        // Rest finished, start next round
         isRestMode = false;
         timeRemaining = roundTime;
         roundsCompleted++;
         currentRound++;
+    } else if (isLastRound()) {
+        // Last round finished: stop here, no more rest
+        finishMatch();
+        return;
     } else {
-        // Round finished, switch to rest
+        // Round finished, go to rest before the next one
         isRestMode = true;
         timeRemaining = restTime;
     }
+    updateTimerDisplay();
+    updateModeDisplay();
+    saveState();
+}
+
+// Is the round that just ended the last one of the match?
+// - Shuai Jiao: ends right after round 2, no rest.
+// - Sanda: round 2 is followed by a rest (the judge's time to enter the
+//   result); the decision is taken when that rest ends. Round 3 always ends it
+//   (if still tied, the judge enters the deciding point by hand).
+function isLastRound() {
+    if (currentRound >= SANDA_TIEBREAK_ROUND) return true;
+    if (currentRound < REGULAR_ROUNDS) return false;
+    return combatMode !== 'sanda';
+}
+
+// Rest after Sanda round 2: a tie there means a 3rd round
+function isSandaDecisionRest() {
+    return combatMode === 'sanda' && isRestMode && currentRound === REGULAR_ROUNDS;
+}
+
+// maxRounds follows the score live during the Sanda decision rest (2/2 <-> 2/3)
+function refreshMaxRounds() {
+    if (combatMode === 'sanda' && currentRound >= SANDA_TIEBREAK_ROUND) {
+        maxRounds = SANDA_TIEBREAK_ROUND;
+    } else if (isSandaDecisionRest()) {
+        maxRounds = blueScore === redScore ? SANDA_TIEBREAK_ROUND : REGULAR_ROUNDS;
+    } else {
+        maxRounds = REGULAR_ROUNDS;
+    }
+}
+
+function finishMatch() {
+    pauseTimer();
+    matchFinished = true;
+    isRestMode = false;
+    timeRemaining = 0;
     updateTimerDisplay();
     updateModeDisplay();
     saveState();
@@ -223,46 +285,33 @@ function pauseTimer() {
     }
 }
 
-function resetTimer() {
-    showConfirmResetModal();
-}
-
-function closeConfirmResetModal() {
-    document.getElementById('confirmResetModal').classList.remove('active');
-}
-
-function confirmResetTimer() {
-    pauseTimer();
-    isRestMode = false;
-    timeRemaining = roundTime;
-    updateTimerDisplay();
-    updateModeDisplay();
-    closeConfirmResetModal();
-}
-
-function switchToRound() {
-    pauseTimer();
-    isRestMode = false;
-    timeRemaining = roundTime;
-    updateTimerDisplay();
-    updateModeDisplay();
-}
-
-function switchToRest() {
-    pauseTimer();
-    isRestMode = true;
-    timeRemaining = restTime;
-    updateTimerDisplay();
-    updateModeDisplay();
-}
-
 function updateModeDisplay() {
     const timerDisplay = document.getElementById('timerDisplay');
     const modeDisplay = document.getElementById('timerMode');
 
-    if (isRestMode) {
+    refreshMaxRounds();
+
+    // Once the match has finished, only the reset button stays enabled
+    ['startBtn', 'pauseBtn'].forEach(id => {
+        const btn = document.getElementById(id);
+        btn.disabled = matchFinished;
+        btn.title = matchFinished
+            ? 'Combate terminado: pulsa el botón verde para el siguiente combate'
+            : (id === 'startBtn' ? 'Iniciar (Espacio)' : 'Pausar (Espacio)');
+    });
+
+    if (matchFinished) {
+        timerDisplay.style.background = 'black';
+        if (blueScore === redScore) {
+            modeDisplay.textContent = 'EMPATE · DECISIÓN DEL JUEZ';
+            modeDisplay.style.color = '#CC0000';
+        } else {
+            modeDisplay.textContent = 'FIN DEL COMBATE';
+            modeDisplay.style.color = '#333';
+        }
+    } else if (isRestMode) {
         timerDisplay.style.background = '#FF8800';
-        modeDisplay.textContent = 'DESCANSO';
+        modeDisplay.textContent = `DESCANSO · Asalto ${currentRound}/${maxRounds}`;
         modeDisplay.style.color = '#FF8800';
     } else {
         timerDisplay.style.background = 'black';
@@ -337,13 +386,13 @@ function saveTimerSettings() {
 
     // Update combat mode
     combatMode = combatModeSelect;
-    maxRounds = combatMode === 'sanda' ? 2 : 2; // Both have 2 rounds, but Sanda can have a third
 
-    // Update current timer if not running
-    if (!isRunning) {
+    // Update current timer if not running (a finished match stays at 0:00)
+    if (!isRunning && !matchFinished) {
         timeRemaining = isRestMode ? restTime : roundTime;
         updateTimerDisplay();
     }
+    updateModeDisplay();
 
     // Close modal
     closeTimerModal();
@@ -361,8 +410,10 @@ function closeSaveAndResetModal() {
     document.getElementById('saveAndResetModal').classList.remove('active');
 }
 
+// Single reset: stores the current match in the history (for the later
+// .xlsx export) and clears the counter for the next match. Settings
+// (weight, category, logo, timer, combat mode) are kept.
 function confirmSaveAndReset() {
-    // Save current match to history
     saveCombatData();
 
     // Reset match-specific data (keep settings)
@@ -375,6 +426,8 @@ function confirmSaveAndReset() {
     matchEndTime = null;
     roundsCompleted = 0;
     currentRound = 1;
+    maxRounds = REGULAR_ROUNDS;
+    matchFinished = false;
     currentMatchId = null;
 
     // Reset player names
@@ -414,6 +467,13 @@ document.getElementById('saveAndResetModal').addEventListener('click', function(
 
 // Keyboard shortcuts
 document.addEventListener('keydown', function(event) {
+    // While a modal is open, shortcuts are disabled; Escape closes it
+    const openModal = document.querySelector('.modal-overlay.active');
+    if (openModal) {
+        if (event.key === 'Escape') openModal.classList.remove('active');
+        return;
+    }
+
     // Blue player controls
     if (event.key === 'q') addPoints('blue', 1);
     if (event.key === 'w') addPoints('blue', 3);
@@ -439,7 +499,6 @@ document.addEventListener('keydown', function(event) {
             startTimer();
         }
     }
-    if (event.key === 'r') showConfirmResetModal();
     if (event.key === 'Escape') showSaveAndResetModal();
 });
 
@@ -462,6 +521,8 @@ function saveState() {
         timeRemaining,
         roundsCompleted,
         currentRound,
+        maxRounds,
+        matchFinished,
         currentMatchId,
         scoreEvents,
         matchStartTime,
@@ -533,8 +594,9 @@ function loadState() {
         }
         if (state.combatMode !== undefined) {
             combatMode = state.combatMode;
-            maxRounds = combatMode === 'sanda' ? 2 : 2;
         }
+        maxRounds = state.maxRounds || REGULAR_ROUNDS;
+        matchFinished = !!state.matchFinished;
 
         updateScoreDisplay();
         updatePenaltyDisplay();
@@ -549,39 +611,73 @@ setInterval(saveState, 2000);
 window.addEventListener('load', function() {
     loadState();
     init();
+    checkForUpdates();
 });
 
-// Reset match function
-function resetMatch() {
-    if (confirm('¿Reiniciar el combate?')) {
-        blueScore = 0;
-        redScore = 0;
-        bluePenalties = 0;
-        redPenalties = 0;
-        scoreEvents = [];
-        matchStartTime = null;
-        matchEndTime = null;
-        updateScoreDisplay();
-        updatePenaltyDisplay();
-        resetTimer();
+// Compare "1.10.0" vs "1.9.2": >0 if a is newer, <0 if older, 0 if equal
+function compareVersions(a, b) {
+    const pa = String(a).split('.').map(n => parseInt(n, 10) || 0);
+    const pb = String(b).split('.').map(n => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const diff = (pa[i] || 0) - (pb[i] || 0);
+        if (diff !== 0) return diff;
+    }
+    return 0;
+}
+
+// Look for a newer version once on start-up. Fails silently when offline
+// (e.g. at a venue without internet): the app keeps working as usual.
+async function checkForUpdates(url = UPDATE_CHECK_URL) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 5000);
+    try {
+        const response = await fetch(`${url}?t=${Date.now()}`, {
+            cache: 'no-store',
+            signal: controller.signal
+        });
+        if (!response.ok) return;
+        const latest = await response.json();
+        if (latest && latest.version && compareVersions(latest.version, APP_VERSION) > 0) {
+            showUpdateBanner(latest);
+        }
+    } catch (e) {
+        // Offline or blocked: nothing to do
+    } finally {
+        clearTimeout(timeout);
     }
 }
 
+function showUpdateBanner(latest) {
+    document.getElementById('updateVersion').textContent = latest.version;
+    document.getElementById('updateCurrentVersion').textContent = APP_VERSION;
+    const notesEl = document.getElementById('updateNotes');
+    notesEl.textContent = latest.notes || '';
+    notesEl.style.display = latest.notes ? '' : 'none';
+    document.getElementById('updateDownload').href = UPDATE_DOWNLOAD_URL;
+    document.getElementById('updateBanner').classList.add('active');
+}
 
-// Save combat data function - saves current match to history
+function closeUpdateBanner() {
+    document.getElementById('updateBanner').classList.remove('active');
+}
+
+// Save combat data - stores the current match in the history.
+// Matches where nothing happened (timer never started, no points) are skipped.
 function saveCombatData() {
+    const nothingHappened = !matchStartTime && scoreEvents.length === 0 &&
+        blueScore === 0 && redScore === 0 && bluePenalties === 0 && redPenalties === 0;
+    if (nothingHappened) {
+        return false;
+    }
+
     // Prevent saving the same match twice using currentMatchId
     if (!currentMatchId) {
         currentMatchId = Date.now().toString(36) + Math.random().toString(36).substring(2);
     }
 
-    // Get existing history
-    let history = JSON.parse(localStorage.getItem('matchHistory') || '[]');
-
-    // Check if this match was already saved
-    const alreadySaved = history.some(match => match.matchId === currentMatchId);
-    if (alreadySaved) {
-        return;
+    const history = JSON.parse(localStorage.getItem('matchHistory') || '[]');
+    if (history.some(match => match.matchId === currentMatchId)) {
+        return false;
     }
 
     // Calculate match duration based on timer state
@@ -589,201 +685,60 @@ function saveCombatData() {
     if (roundsCompleted > 0 || isRestMode) {
         const completedRounds = isRestMode ? roundsCompleted : Math.max(0, roundsCompleted - 1);
         const currentRoundElapsed = isRestMode ? 0 : (roundTime - timeRemaining);
-        const totalSeconds = completedRounds * roundTime + currentRoundElapsed;
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        matchDuration = `${minutes}:${seconds.toString().padStart(2, '0')}`;
+        matchDuration = formatSeconds(completedRounds * roundTime + currentRoundElapsed);
     }
 
-    // Get current match data
-    const matchData = {
+    history.push({
         matchId: currentMatchId,
         date: new Date().toISOString(),
+        combatMode,
         bluePlayerName: document.getElementById('bluePlayerName').textContent,
         redPlayerName: document.getElementById('redPlayerName').textContent,
-        blueScore: blueScore,
-        redScore: redScore,
-        bluePenalties: bluePenalties,
-        redPenalties: redPenalties,
+        blueScore,
+        redScore,
+        bluePenalties,
+        redPenalties,
         weightClass: document.getElementById('weightClass').textContent,
         category: document.getElementById('category').textContent,
-        roundTime: roundTime,
-        restTime: restTime,
-        roundsCompleted: roundsCompleted,
-        matchDuration: matchDuration,
+        roundTime,
+        restTime,
+        roundsCompleted,
+        matchDuration,
         blueScoreEvents: scoreEvents.filter(e => e.player === 'blue'),
         redScoreEvents: scoreEvents.filter(e => e.player === 'red')
-    };
+    });
 
-    // Add new match to history
-    history.push(matchData);
-
-    // Save back to localStorage
     localStorage.setItem('matchHistory', JSON.stringify(history));
-
-    // Show confirmation
-    console.log('Combat data saved successfully');
+    return true;
 }
 
-// Save and reset function - saves current match and resets for next match
-function saveAndReset() {
-    // Show confirmation modal
-    if (confirm('¿Guardar los resultados y reiniciar para un nuevo combate?')) {
-        // Save current match to history
-        saveCombatData();
-
-        // Reset match-specific data (keep settings)
-        blueScore = 0;
-        redScore = 0;
-        bluePenalties = 0;
-        redPenalties = 0;
-        scoreEvents = [];
-        matchStartTime = null;
-        matchEndTime = null;
-        roundsCompleted = 0;
-        currentMatchId = null;
-
-        // Reset player names
-        document.getElementById('bluePlayerName').textContent = 'COMPETIDOR AZUL';
-        document.getElementById('redPlayerName').textContent = 'COMPETIDOR ROJO';
-
-        // Reset timer to combat mode
-        isRestMode = false;
-        timeRemaining = roundTime;
-        pauseTimer();
-
-        // Update displays
-        updateScoreDisplay();
-        updatePenaltyDisplay();
-        updateTimerDisplay();
-        updateModeDisplay();
-
-        // Save state (preserves settings, resets match data)
-        saveState();
-    }
+function formatSeconds(totalSeconds) {
+    const minutes = Math.floor(totalSeconds / 60);
+    const seconds = totalSeconds % 60;
+    return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
-function closeConfirmHardResetModal() {
-    document.getElementById('confirmHardResetModal').classList.remove('active');
+function combatModeLabel(mode) {
+    if (mode === 'shuaijiao') return 'Shuai Jiao';
+    if (mode === 'sanda') return 'Sanda';
+    return '';
 }
 
-function confirmHardReset() {
-    // Save current match to history before resetting
-    saveCombatData();
-
-    // Clear localStorage
-    localStorage.removeItem('kungfuCounter');
-
-    // Reset all scores and penalties
-    blueScore = 0;
-    redScore = 0;
-    bluePenalties = 0;
-    redPenalties = 0;
-    scoreEvents = [];
-    matchStartTime = null;
-    matchEndTime = null;
-
-    // Reset player names
-    document.getElementById('bluePlayerName').textContent = 'COMPETIDOR AZUL';
-    document.getElementById('redPlayerName').textContent = 'COMPETIDOR ROJO';
-
-    // Reset weight class
-    document.getElementById('weightClass').textContent = '-65kg';
-
-    // Reset category
-    document.getElementById('category').textContent = 'mas';
-
-    // Reset logo text
-    document.getElementById('logoText').textContent = 'Federación Galega de Kung Fu';
-
-    // Reset logo image
-    document.getElementById('logoImage').src = 'images/logo_fed.png';
-
-    // Reset timer
-    roundTime = 180;
-    restTime = 60;
-    isRestMode = false;
-    timeRemaining = roundTime;
-    roundsCompleted = 0;
-    currentRound = 1;
-    currentMatchId = null;
-    combatMode = 'sanda';
-    maxRounds = 2;
-    pauseTimer();
-
-    // Update displays
-    updateScoreDisplay();
-    updatePenaltyDisplay();
-    updateTimerDisplay();
-    updateModeDisplay();
-
-    closeConfirmHardResetModal();
+function getWinner(match) {
+    if (match.blueScore > match.redScore) return match.bluePlayerName;
+    if (match.redScore > match.blueScore) return match.redPlayerName;
+    return 'Empate';
 }
 
-// Add reset button listener if needed
-document.addEventListener('keydown', function(event) {
-    if (event.key === 'Escape') {
-        resetMatch();
-    }
-});
+function escapeHtml(text) {
+    return String(text).replace(/[&<>"']/g, c => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+}
 
 // Match history functionality
 function setupHistoryButton() {
-    const historyBtn = document.getElementById('historyBtn');
-    historyBtn.addEventListener('click', openHistoryModal);
-}
-
-function saveMatchToHistory() {
-    // Prevent saving the same match twice using currentMatchId
-    if (!currentMatchId) {
-        currentMatchId = Date.now().toString(36) + Math.random().toString(36).substring(2);
-    }
-
-    // Get existing history
-    let history = JSON.parse(localStorage.getItem('matchHistory') || '[]');
-
-    // Check if this match was already saved
-    const alreadySaved = history.some(match => match.matchId === currentMatchId);
-    if (alreadySaved) {
-        return;
-    }
-
-    // Calculate match duration based on timer state
-    let matchDuration = null;
-    if (roundsCompleted > 0 || isRestMode) {
-        const completedRounds = isRestMode ? roundsCompleted : Math.max(0, roundsCompleted - 1);
-        const currentRoundElapsed = isRestMode ? 0 : (roundTime - timeRemaining);
-        const totalSeconds = completedRounds * roundTime + currentRoundElapsed;
-        const minutes = Math.floor(totalSeconds / 60);
-        const seconds = totalSeconds % 60;
-        matchDuration = `${minutes}:${seconds.toString().padStart(2, '0')}`;
-    }
-
-    // Get current match data
-    const matchData = {
-        matchId: currentMatchId,
-        date: new Date().toISOString(),
-        bluePlayerName: document.getElementById('bluePlayerName').textContent,
-        redPlayerName: document.getElementById('redPlayerName').textContent,
-        blueScore: blueScore,
-        redScore: redScore,
-        bluePenalties: bluePenalties,
-        redPenalties: redPenalties,
-        weightClass: document.getElementById('weightClass').textContent,
-        category: document.getElementById('category').textContent,
-        roundTime: roundTime,
-        restTime: restTime,
-        roundsCompleted: roundsCompleted,
-        matchDuration: matchDuration,
-        blueScoreEvents: scoreEvents.filter(e => e.player === 'blue'),
-        redScoreEvents: scoreEvents.filter(e => e.player === 'red')
-    };
-
-    // Add new match to history
-    history.push(matchData);
-
-    // Save back to localStorage
-    localStorage.setItem('matchHistory', JSON.stringify(history));
+    document.getElementById('historyBtn').addEventListener('click', openHistoryModal);
 }
 
 function openHistoryModal() {
@@ -794,37 +749,37 @@ function openHistoryModal() {
         historyList.innerHTML = '<p style="text-align: center; color: #666; padding: 2rem;">No hay combates en el historial</p>';
     } else {
         historyList.innerHTML = history.map((match, index) => {
-            const date = new Date(match.date);
-            const dateStr = date.toLocaleDateString('es-ES', {
+            const dateStr = new Date(match.date).toLocaleDateString('es-ES', {
                 year: 'numeric',
                 month: 'short',
                 day: 'numeric',
                 hour: '2-digit',
                 minute: '2-digit'
             });
+            const mode = combatModeLabel(match.combatMode);
 
             return `
                 <div class="history-item">
                     <div class="history-item-header">
-                        <span>Combate #${history.length - index}</span>
+                        <span>Combate #${index + 1}${mode ? ` · ${mode}` : ''}</span>
                         <span class="history-item-date">${dateStr}</span>
                     </div>
                     <div class="history-item-details">
                         <div class="history-player blue">
-                            <div class="history-player-name">${match.bluePlayerName}</div>
+                            <div class="history-player-name">${escapeHtml(match.bluePlayerName)}</div>
                             <div>Puntos: ${match.blueScore}</div>
                             <div>Penalizaciones: ${match.bluePenalties}</div>
                         </div>
                         <div class="history-player red">
-                            <div class="history-player-name">${match.redPlayerName}</div>
+                            <div class="history-player-name">${escapeHtml(match.redPlayerName)}</div>
                             <div>Puntos: ${match.redScore}</div>
                             <div>Penalizaciones: ${match.redPenalties}</div>
                         </div>
                         <div class="history-item-info">
-                            <span>${match.weightClass} ${match.category}</span>
+                            <span>${escapeHtml(match.weightClass)} ${escapeHtml(match.category)}</span>
                             <span>Asaltos: ${match.roundsCompleted || 0}</span>
-                            <span>Tiempo asalto: ${Math.floor(match.roundTime / 60)}:${(match.roundTime % 60).toString().padStart(2, '0')}</span>
-                            <span>Descanso: ${Math.floor(match.restTime / 60)}:${(match.restTime % 60).toString().padStart(2, '0')}</span>
+                            <span>Tiempo asalto: ${formatSeconds(match.roundTime)}</span>
+                            <span>Descanso: ${formatSeconds(match.restTime)}</span>
                         </div>
                     </div>
                 </div>
@@ -839,7 +794,9 @@ function closeHistoryModal() {
     document.getElementById('historyModal').classList.remove('active');
 }
 
-function downloadHistoryCSV() {
+// Export history as an Excel (.xlsx) file. Built in the browser with no
+// external libraries, so it also works offline at the venue.
+function downloadHistoryXLSX() {
     const history = JSON.parse(localStorage.getItem('matchHistory') || '[]');
 
     if (history.length === 0) {
@@ -847,62 +804,238 @@ function downloadHistoryCSV() {
         return;
     }
 
-    // Create CSV content
-    const headers = ['Fecha', 'Jugador Azul', 'Puntos Azul', 'Penalizaciones Azul', 'Cronología Puntos Azul', 'Jugador Rojo', 'Puntos Rojo', 'Penalizaciones Rojo', 'Cronología Puntos Rojo', 'Categoría Peso', 'Categoría', 'Asaltos Completados', 'Duración Combate', 'Tiempo Asalto', 'Tiempo Descanso'];
-    const rows = history.map(match => {
-        const date = new Date(match.date).toLocaleString('es-ES');
-        const blueTimeline = formatScoreEvents(match.blueScoreEvents || []);
-        const redTimeline = formatScoreEvents(match.redScoreEvents || []);
-        return [
-            date,
-            match.bluePlayerName,
-            match.blueScore,
-            match.bluePenalties,
-            blueTimeline,
-            match.redPlayerName,
-            match.redScore,
-            match.redPenalties,
-            redTimeline,
-            match.weightClass,
-            match.category,
-            match.roundsCompleted || 0,
-            match.matchDuration || '',
-            `${Math.floor(match.roundTime / 60)}:${(match.roundTime % 60).toString().padStart(2, '0')}`,
-            `${Math.floor(match.restTime / 60)}:${(match.restTime % 60).toString().padStart(2, '0')}`
-        ];
-    });
+    const headers = [
+        'Nº', 'Fecha', 'Modalidad', 'Categoría Peso', 'Categoría',
+        'Competidor Azul', 'Puntos Azul', 'Penalizaciones Azul',
+        'Competidor Rojo', 'Puntos Rojo', 'Penalizaciones Rojo',
+        'Ganador', 'Asaltos Completados', 'Duración Combate',
+        'Tiempo Asalto', 'Tiempo Descanso',
+        'Cronología Puntos Azul', 'Cronología Puntos Rojo'
+    ];
+    const rows = history.map((match, index) => [
+        index + 1,
+        new Date(match.date).toLocaleString('es-ES'),
+        combatModeLabel(match.combatMode),
+        match.weightClass,
+        match.category,
+        match.bluePlayerName,
+        match.blueScore,
+        match.bluePenalties,
+        match.redPlayerName,
+        match.redScore,
+        match.redPenalties,
+        getWinner(match),
+        match.roundsCompleted || 0,
+        match.matchDuration || '',
+        formatSeconds(match.roundTime),
+        formatSeconds(match.restTime),
+        formatScoreEvents(match.blueScoreEvents || []),
+        formatScoreEvents(match.redScoreEvents || [])
+    ]);
+    const columnWidths = [5, 20, 12, 14, 12, 24, 11, 18, 24, 11, 18, 24, 18, 16, 13, 15, 50, 50];
 
-    // Build CSV string
-    const csvContent = [
-        headers.join(','),
-        ...rows.map(row => row.map(cell => `"${cell}"`).join(','))
-    ].join('\n');
-
-    // Create download link
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' });
+    const blob = buildXlsx('Combates', headers, rows, columnWidths);
     const link = document.createElement('a');
     const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', `historial_combates_${new Date().toISOString().split('T')[0]}.csv`);
+    link.href = url;
+    link.download = `historial_combates_${new Date().toISOString().split('T')[0]}.xlsx`;
     link.style.visibility = 'hidden';
     document.body.appendChild(link);
     link.click();
     document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function xmlEscape(value) {
+    return String(value)
+        .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+}
+
+function columnLetter(index) {
+    let letters = '';
+    let n = index + 1;
+    while (n > 0) {
+        const rem = (n - 1) % 26;
+        letters = String.fromCharCode(65 + rem) + letters;
+        n = Math.floor((n - 1) / 26);
+    }
+    return letters;
+}
+
+// Build a minimal single-sheet .xlsx (Office Open XML) as a Blob.
+// Header row is bold and frozen; numbers are stored as numeric cells.
+function buildXlsx(sheetName, headers, rows, columnWidths) {
+    const cell = (value, rowIdx, colIdx, style) => {
+        const ref = `${columnLetter(colIdx)}${rowIdx + 1}`;
+        const s = style ? ` s="${style}"` : '';
+        if (typeof value === 'number' && isFinite(value)) {
+            return `<c r="${ref}"${s}><v>${value}</v></c>`;
+        }
+        if (value === null || value === undefined || value === '') {
+            return `<c r="${ref}"${s}/>`;
+        }
+        return `<c r="${ref}" t="inlineStr"${s}><is><t xml:space="preserve">${xmlEscape(value)}</t></is></c>`;
+    };
+
+    const allRows = [headers, ...rows];
+    const sheetRows = allRows.map((row, r) =>
+        `<row r="${r + 1}">${row.map((v, c) => cell(v, r, c, r === 0 ? 1 : 0)).join('')}</row>`
+    ).join('');
+    const cols = (columnWidths || []).map((w, i) =>
+        `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`
+    ).join('');
+    const lastRef = `${columnLetter(headers.length - 1)}${allRows.length}`;
+
+    const files = {
+        '[Content_Types].xml':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+            '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+            '<Default Extension="xml" ContentType="application/xml"/>' +
+            '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+            '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+            '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+            '</Types>',
+        '_rels/.rels':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+            '</Relationships>',
+        'xl/workbook.xml':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+            `<sheets><sheet name="${xmlEscape(sheetName)}" sheetId="1" r:id="rId1"/></sheets>` +
+            '</workbook>',
+        'xl/_rels/workbook.xml.rels':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+            '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+            '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+            '</Relationships>',
+        'xl/styles.xml':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            '<fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts>' +
+            '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+            '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+            '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+            '<cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>' +
+            '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+            '</styleSheet>',
+        'xl/worksheets/sheet1.xml':
+            '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>' +
+            '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+            `<dimension ref="A1:${lastRef}"/>` +
+            '<sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>' +
+            (cols ? `<cols>${cols}</cols>` : '') +
+            `<sheetData>${sheetRows}</sheetData>` +
+            `<autoFilter ref="A1:${lastRef}"/>` +
+            '</worksheet>'
+    };
+
+    return new Blob([createZip(files)], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+}
+
+// Minimal ZIP writer (stored entries, no compression) - enough for .xlsx
+const CRC32_TABLE = (() => {
+    const table = new Uint32Array(256);
+    for (let n = 0; n < 256; n++) {
+        let c = n;
+        for (let k = 0; k < 8; k++) {
+            c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1;
+        }
+        table[n] = c >>> 0;
+    }
+    return table;
+})();
+
+function crc32(bytes) {
+    let crc = 0xFFFFFFFF;
+    for (let i = 0; i < bytes.length; i++) {
+        crc = CRC32_TABLE[(crc ^ bytes[i]) & 0xFF] ^ (crc >>> 8);
+    }
+    return (crc ^ 0xFFFFFFFF) >>> 0;
+}
+
+function createZip(files) {
+    const encoder = new TextEncoder();
+    const now = new Date();
+    const dosTime = (now.getHours() << 11) | (now.getMinutes() << 5) | Math.floor(now.getSeconds() / 2);
+    const dosDate = ((now.getFullYear() - 1980) << 9) | ((now.getMonth() + 1) << 5) | now.getDate();
+
+    const localParts = [];
+    const centralParts = [];
+    let offset = 0;
+
+    Object.entries(files).forEach(([name, content]) => {
+        const nameBytes = encoder.encode(name);
+        const data = encoder.encode(content);
+        const crc = crc32(data);
+
+        const local = new DataView(new ArrayBuffer(30));
+        local.setUint32(0, 0x04034b50, true);   // local file header signature
+        local.setUint16(4, 20, true);           // version needed
+        local.setUint16(6, 0x0800, true);       // flags: UTF-8 names
+        local.setUint16(8, 0, true);            // method: stored
+        local.setUint16(10, dosTime, true);
+        local.setUint16(12, dosDate, true);
+        local.setUint32(14, crc, true);
+        local.setUint32(18, data.length, true); // compressed size
+        local.setUint32(22, data.length, true); // uncompressed size
+        local.setUint16(26, nameBytes.length, true);
+        local.setUint16(28, 0, true);
+        localParts.push(new Uint8Array(local.buffer), nameBytes, data);
+
+        const central = new DataView(new ArrayBuffer(46));
+        central.setUint32(0, 0x02014b50, true); // central directory signature
+        central.setUint16(4, 20, true);         // version made by
+        central.setUint16(6, 20, true);         // version needed
+        central.setUint16(8, 0x0800, true);
+        central.setUint16(10, 0, true);
+        central.setUint16(12, dosTime, true);
+        central.setUint16(14, dosDate, true);
+        central.setUint32(16, crc, true);
+        central.setUint32(20, data.length, true);
+        central.setUint32(24, data.length, true);
+        central.setUint16(28, nameBytes.length, true);
+        central.setUint32(42, offset, true);    // local header offset
+        centralParts.push(new Uint8Array(central.buffer), nameBytes);
+
+        offset += 30 + nameBytes.length + data.length;
+    });
+
+    const centralSize = centralParts.reduce((sum, p) => sum + p.length, 0);
+    const end = new DataView(new ArrayBuffer(22));
+    end.setUint32(0, 0x06054b50, true);         // end of central directory
+    end.setUint16(8, Object.keys(files).length, true);
+    end.setUint16(10, Object.keys(files).length, true);
+    end.setUint32(12, centralSize, true);
+    end.setUint32(16, offset, true);
+
+    const parts = [...localParts, ...centralParts, new Uint8Array(end.buffer)];
+    const total = parts.reduce((sum, p) => sum + p.length, 0);
+    const out = new Uint8Array(total);
+    let pos = 0;
+    parts.forEach(p => { out.set(p, pos); pos += p.length; });
+    return out;
 }
 
 function formatScoreEvents(events) {
     if (!events || events.length === 0) return '';
     return events.map(e => {
-        const minutes = Math.floor(e.secondsElapsed / 60);
-        const seconds = e.secondsElapsed % 60;
-        const timeStr = `${minutes}:${seconds.toString().padStart(2, '0')}`;
         const sign = e.pointsChange >= 0 ? '+' : '';
-        return `Asalto ${e.round} - ${timeStr}: ${sign}${e.pointsChange}`;
+        return `Asalto ${e.round} - ${formatSeconds(e.secondsElapsed)}: ${sign}${e.pointsChange}`;
     }).join('; ');
 }
 
 function clearHistory() {
-    showConfirmClearHistoryModal();
+    document.getElementById('confirmClearHistoryModal').classList.add('active');
 }
 
 function closeConfirmClearHistoryModal() {
@@ -923,84 +1056,6 @@ function showAlert(message) {
 
 function closeAlertModal() {
     document.getElementById('alertModal').classList.remove('active');
-}
-
-function showConfirmResetModal() {
-    document.getElementById('confirmResetModal').classList.add('active');
-}
-
-function closeConfirmResetModal() {
-    document.getElementById('confirmResetModal').classList.remove('active');
-}
-
-function confirmResetTimer() {
-    pauseTimer();
-    isRestMode = false;
-    timeRemaining = roundTime;
-    updateTimerDisplay();
-    updateModeDisplay();
-    closeConfirmResetModal();
-}
-
-function showConfirmHardResetModal() {
-    document.getElementById('confirmHardResetModal').classList.add('active');
-}
-
-function closeConfirmHardResetModal() {
-    document.getElementById('confirmHardResetModal').classList.remove('active');
-}
-
-function confirmHardReset() {
-    // Save current match to history before resetting
-    saveCombatData();
-
-    // Clear localStorage
-    localStorage.removeItem('kungfuCounter');
-
-    // Reset all scores and penalties
-    blueScore = 0;
-    redScore = 0;
-    bluePenalties = 0;
-    redPenalties = 0;
-    scoreEvents = [];
-    matchStartTime = null;
-    matchEndTime = null;
-
-    // Reset player names
-    document.getElementById('bluePlayerName').textContent = 'COMPETIDOR AZUL';
-    document.getElementById('redPlayerName').textContent = 'COMPETIDOR ROJO';
-
-    // Reset weight class
-    document.getElementById('weightClass').textContent = '-65kg';
-
-    // Reset category
-    document.getElementById('category').textContent = 'mas';
-
-    // Reset logo text
-    document.getElementById('logoText').textContent = 'Federación Galega de Kung Fu';
-
-    // Reset logo image
-    document.getElementById('logoImage').src = 'images/logo_fed.png';
-
-    // Reset timer
-    roundTime = 180;
-    restTime = 60;
-    isRestMode = false;
-    timeRemaining = roundTime;
-    roundsCompleted = 0;
-    currentRound = 1;
-    currentMatchId = null;
-    combatMode = 'sanda';
-    maxRounds = 2;
-    pauseTimer();
-
-    // Update displays
-    updateScoreDisplay();
-    updatePenaltyDisplay();
-    updateTimerDisplay();
-    updateModeDisplay();
-
-    closeConfirmHardResetModal();
 }
 
 // Close history modal when clicking outside
