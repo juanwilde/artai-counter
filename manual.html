@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manual del Contador Kung Fu</title>
+    <title>Manual de Artai Shuai Jiao</title>
     <style>
         :root {
             --blue: #0000CC;
@@ -91,7 +91,6 @@
         }
 
         nav.toc a:hover { background: var(--line); }
-        nav.toc a.sanda { color: var(--blue); }
         nav.toc a.shuai { color: var(--red); }
 
         main {
@@ -130,7 +129,6 @@
             flex-shrink: 0;
         }
 
-        section.sanda h2 .num { background: var(--blue); }
         section.shuai h2 .num { background: var(--red); }
 
         h3 { font-size: 1.1rem; margin: 22px 0 8px; }
@@ -329,7 +327,6 @@
         }
 
         .flow > li:last-child::after { display: none; }
-        section.sanda .flow > li::before { background: var(--blue); }
         section.shuai .flow > li::before { background: var(--red); }
 
         .branch {
@@ -381,8 +378,8 @@
         <div class="header-inner">
             <img src="images/logo_fed.png" alt="Federación Galega de Kung Fu">
             <div>
-                <h1>Manual del Contador Kung Fu</h1>
-                <p>Marcador y cronómetro para combates de Sanda y Shuai Jiao · Federación Galega de Kung Fu</p>
+                <h1>Manual de Artai Shuai Jiao</h1>
+                <p>Marcador y cronómetro para combates de Shuai Jiao · Federación Galega de Kung Fu</p>
             </div>
         </div>
     </header>
@@ -394,8 +391,7 @@
             <li><a href="#preparar">Preparar</a></li>
             <li><a href="#puntuar">Puntuar</a></li>
             <li><a href="#cronometro">Cronómetro</a></li>
-            <li><a href="#sanda" class="sanda">Sanda</a></li>
-            <li><a href="#shuaijiao" class="shuai">Shuai Jiao</a></li>
+            <li><a href="#shuaijiao" class="shuai">Asaltos</a></li>
             <li><a href="#reiniciar">Terminar y reiniciar</a></li>
             <li><a href="#historial">Historial y Excel</a></li>
             <li><a href="#actualizar">Actualizaciones</a></li>
@@ -411,6 +407,7 @@
             <ol>
                 <li>Descomprime el <b>.zip</b> (en Windows: clic derecho &gt; <i>Extraer todo…</i>).</li>
                 <li>Abre <b>counter.html</b> con <b>Google Chrome</b> o <b>Microsoft Edge</b>.</li>
+                <li>En Windows, haz doble clic una vez en <b>crear-acceso-directo.bat</b>: crea en el escritorio el acceso directo <b>Artai Shuai Jiao</b> con el logo de Artai, para abrir la app desde ahí.</li>
                 <li>Pulsa <kbd>F11</kbd> para verlo a pantalla completa en el proyector (en Mac: <kbd>Ctrl</kbd> + <kbd>⌘</kbd> + <kbd>F</kbd>).</li>
             </ol>
             <p class="note">No necesita internet ni instalar nada. Todo se guarda solo en el navegador del ordenador.</p>
@@ -433,7 +430,7 @@
                     <span class="marker" style="left:41.8%;top:73%">9</span>
                     <span class="marker" style="left:93.6%;top:88%">10</span>
                 </div>
-                <figcaption>Combate de Sanda en el primer asalto.</figcaption>
+                <figcaption>Combate en el primer asalto.</figcaption>
             </figure>
             <ul class="legend">
                 <li><b class="dot">1</b><span>Logo y nombre de la federación</span></li>
@@ -457,7 +454,7 @@
             <p>Haz clic sobre el texto y escribe. Para terminar, haz clic en cualquier otra parte de la pantalla. Mientras escribes, las teclas no suman puntos.</p>
             <h3>Logo y federación</h3>
             <p>Clic en la <b>imagen</b> del logo para elegir otra desde el ordenador. Clic en el <b>texto</b> de debajo para cambiarlo.</p>
-            <h3>Tiempos y modalidad</h3>
+            <h3>Tiempos</h3>
             <p>Con el cronómetro parado, haz clic sobre él:</p>
             <figure class="small">
                 <img src="images/manual/02-configurar.png" alt="Ventana Configurar Combate">
@@ -465,9 +462,8 @@
             </figure>
             <ul style="margin-top:12px">
                 <li><b>Tiempo de asalto</b> y <b>tiempo de descanso</b>.</li>
-                <li><b>Modo de combate:</b> Sanda o Shuai Jiao. Cambia cómo termina el combate (ver <a href="#sanda">Sanda</a> y <a href="#shuaijiao">Shuai Jiao</a>).</li>
             </ul>
-            <p class="note">Peso, categoría, logo, tiempos y modalidad <b>se mantienen</b> entre combates. Solo hay que cambiar los nombres.</p>
+            <p class="note">Peso, categoría, logo y tiempos <b>se mantienen</b> entre combates. Solo hay que cambiar los nombres.</p>
         </section>
 
         <!-- 4 -->
@@ -522,80 +518,38 @@
         </section>
 
         <!-- 6 -->
-        <section id="sanda" class="sanda">
-            <h2><span class="num">6</span>Sanda</h2>
-            <p>Dos asaltos. Si hay empate, se juega un tercero.</p>
+        <section id="shuaijiao" class="shuai">
+            <h2><span class="num">6</span>Asaltos y fin del combate</h2>
+            <p>Dos asaltos.</p>
             <ol class="flow">
                 <li><span class="tag">Asalto 1/2</span> → descanso → <span class="tag">Asalto 2/2</span></li>
                 <li>
-                    Al acabar el asalto 2 <b>siempre hay descanso</b>: es el tiempo del juez para meter el resultado.
-                    El marcador del asalto cambia en directo según la puntuación:
+                    Al acabar el asalto 2 el combate termina <b>sin otro descanso</b>: <span class="tag end">FIN DEL COMBATE</span>.
                     <div class="pair">
                         <figure class="crop">
-                            <img src="images/manual/06c-sanda-descanso-sin-empate-centro.png" alt="Descanso sin empate, Asalto 2/2">
-                            <figcaption>Sin empate: <b>2/2</b>.</figcaption>
+                            <img src="images/manual/10-shuaijiao-asalto-2.png" alt="Segundo asalto">
+                            <figcaption>Segundo y último asalto.</figcaption>
                         </figure>
                         <figure class="crop">
-                            <img src="images/manual/06-sanda-descanso-empate.png" alt="Descanso con empate, Asalto 2/3">
-                            <figcaption>Empate: pasa a <b>2/3</b>.</figcaption>
+                            <img src="images/manual/10b-shuaijiao-fin.png" alt="Fin del combate">
+                            <figcaption>Fin del combate.</figcaption>
                         </figure>
                     </div>
                 </li>
                 <li>
-                    Al terminar ese descanso:
-                    <div class="branch">
-                        <div>
-                            <h4>Sin empate</h4>
-                            <p>El combate termina: <span class="tag end">FIN DEL COMBATE</span></p>
-                        </div>
-                        <div>
-                            <h4>Con empate</h4>
-                            <p>Empieza el tercer asalto: <span class="tag">Asalto 3/3</span></p>
-                        </div>
-                    </div>
-                    <figure class="crop">
-                        <img src="images/manual/07-sanda-asalto-3.png" alt="Tercer asalto, Asalto 3/3">
-                        <figcaption>Tercer asalto.</figcaption>
-                    </figure>
-                </li>
-                <li>
-                    Al acabar el asalto 3 el combate termina siempre. Si sigue el empate, aparece
-                    <span class="tag tie">EMPATE · DECISIÓN DEL JUEZ</span>: el juez suma el punto de desempate con los botones
-                    y el aviso cambia a <span class="tag end">FIN DEL COMBATE</span>.
+                    Si hay empate, aparece <span class="tag tie">EMPATE · DECISIÓN DEL JUEZ</span>: el juez suma el punto de desempate
+                    con los botones y el aviso cambia a <span class="tag end">FIN DEL COMBATE</span>.
                     <figure>
-                        <img src="images/manual/08-sanda-empate-juez.jpg" alt="Empate al final del tercer asalto, esperando la decisión del juez">
-                        <figcaption>Empate tras el tercer asalto: falta el punto del juez.</figcaption>
+                        <img src="images/manual/08-empate-juez.jpg" alt="Empate al final del segundo asalto, esperando la decisión del juez">
+                        <figcaption>Empate al final del combate: falta el punto del juez.</figcaption>
                     </figure>
                 </li>
             </ol>
         </section>
 
         <!-- 7 -->
-        <section id="shuaijiao" class="shuai">
-            <h2><span class="num">7</span>Shuai Jiao</h2>
-            <p>Dos asaltos fijos.</p>
-            <ol class="flow">
-                <li><span class="tag">Asalto 1/2</span> → descanso → <span class="tag">Asalto 2/2</span></li>
-                <li>
-                    Al acabar el asalto 2 el combate termina <b>sin otro descanso</b>: <span class="tag end">FIN DEL COMBATE</span>.
-                    Si hay empate, aparece <span class="tag tie">EMPATE · DECISIÓN DEL JUEZ</span> hasta que el juez sume el punto.
-                    <div class="pair">
-                        <figure class="crop">
-                            <img src="images/manual/10-shuaijiao-asalto-2.png" alt="Shuai Jiao, segundo asalto">
-                            <figcaption>Segundo y último asalto.</figcaption>
-                        </figure>
-                        <figure class="crop">
-                            <img src="images/manual/10b-shuaijiao-fin.png" alt="Shuai Jiao, fin del combate">
-                            <figcaption>Fin del combate.</figcaption>
-                        </figure>
-                    </div>
-                </li>
-            </ol>
-        </section>
-
-        <!-- 8 -->
         <section id="reiniciar">
-            <h2><span class="num">8</span>Terminar y reiniciar</h2>
+            <h2><span class="num">7</span>Terminar y reiniciar</h2>
             <div class="pair">
                 <div>
                     <p>Cuando el combate termina, <b>▶</b> y <b>⏸</b> se ponen en <b>gris</b>: la única opción es el botón verde <span class="btn green">↻</span>.</p>
@@ -614,14 +568,14 @@
             <ul style="margin-top:12px">
                 <li><b>Se guarda</b> el combate en el historial.</li>
                 <li><b>Se pone a cero:</b> puntos, amonestaciones, nombres, cronómetro y asalto.</li>
-                <li><b>Se mantiene:</b> peso, categoría, logo, tiempos y modalidad.</li>
+                <li><b>Se mantiene:</b> peso, categoría, logo y tiempos.</li>
             </ul>
             <p class="note warn">El botón verde se puede usar en cualquier momento, también a mitad de combate: guarda lo que haya en ese momento. Los combates que no llegaron a empezar (sin tiempo ni puntos) no se guardan.</p>
         </section>
 
-        <!-- 9 -->
+        <!-- 8 -->
         <section id="historial">
-            <h2><span class="num">9</span>Historial y Excel</h2>
+            <h2><span class="num">8</span>Historial y Excel</h2>
             <p>Botón azul <b>📋</b> abajo a la derecha. Muestra todos los combates guardados, del más reciente al más antiguo.</p>
             <figure class="small" style="max-width:none">
                 <img src="images/manual/12-historial.png" alt="Ventana Historial de Combates" style="max-width:560px;width:100%">
@@ -634,9 +588,9 @@
             <p class="note warn">Descarga el Excel al terminar cada competición, antes de limpiar el historial.</p>
         </section>
 
-        <!-- 10 -->
+        <!-- 9 -->
         <section id="actualizar">
-            <h2><span class="num">10</span>Actualizaciones</h2>
+            <h2><span class="num">9</span>Actualizaciones</h2>
             <p>Si el ordenador tiene internet, al abrir la app comprueba si hay una versión nueva y muestra este aviso abajo a la izquierda:</p>
             <figure class="small">
                 <img src="images/manual/13-aviso-actualizacion.png" alt="Aviso de nueva versión disponible">
@@ -646,12 +600,13 @@
                 <li>Pulsa <b>Descargar</b> y descomprime el .zip <b>encima de la carpeta anterior</b>, reemplazando los archivos.</li>
                 <li>Ábrelo con el <b>mismo navegador</b> de siempre: el historial sigue ahí.</li>
             </ol>
+            <p class="note">Si tu carpeta se llama <b>artai-counter</b> (versiones anteriores), la nueva se llama <b>artai-shuaijiao</b>: usa la nueva, ejecuta en ella <b>crear-acceso-directo.bat</b> y borra la antigua. El historial no se pierde si usas el mismo navegador.</p>
             <p class="note">Sin internet no aparece ningún aviso y la app funciona igual. La ✕ oculta el aviso hasta la próxima vez que se abra.</p>
         </section>
 
-        <!-- 11 -->
+        <!-- 10 -->
         <section id="teclado">
-            <h2><span class="num">11</span>Atajos de teclado</h2>
+            <h2><span class="num">10</span>Atajos de teclado</h2>
             <table>
                 <thead><tr><th>Tecla</th><th>Acción</th></tr></thead>
                 <tbody>
@@ -666,9 +621,9 @@
             <p class="note">Las teclas no funcionan mientras se escribe un nombre o hay una ventana abierta.</p>
         </section>
 
-        <!-- 12 -->
+        <!-- 11 -->
         <section id="dudas">
-            <h2><span class="num">12</span>Dudas frecuentes</h2>
+            <h2><span class="num">11</span>Dudas frecuentes</h2>
             <h3>¿Se pierde algo si cierro o recargo la página?</h3>
             <p>No. Se guarda solo cada 2 segundos: puntos, nombres, tiempo y asalto. Al volver, el cronómetro queda en pausa: pulsa ▶.</p>
             <h3>¿Dónde se guarda el historial?</h3>
@@ -682,6 +637,6 @@
         </section>
     </main>
 
-    <footer>Contador Kung Fu · Federación Galega de Kung Fu</footer>
+    <footer>Artai Shuai Jiao · Federación Galega de Kung Fu</footer>
 </body>
 </html>

@@ -1,15 +1,20 @@
-CONTADOR KUNG FU - Federación Galega de Kung Fu
+ARTAI SHUAI JIAO - Federación Galega de Kung Fu
 ================================================
 
 CÓMO ABRIRLO
 1. Descomprime el .zip (en Windows: clic derecho > "Extraer todo...").
-2. Abre la carpeta "artai-counter" y haz doble clic en "counter.html".
+2. Abre la carpeta "artai-shuaijiao" y haz doble clic en "counter.html".
    Recomendado: Google Chrome o Microsoft Edge.
    No necesita internet para funcionar.
 
+ACCESO DIRECTO (Windows)
+Haz doble clic una vez en "crear-acceso-directo.bat": crea en el escritorio el
+acceso directo "Artai Shuai Jiao" con el logo de Artai. Si mueves la carpeta,
+vuelve a ejecutarlo.
+
 MANUAL
 Abre "manual.html" (doble clic) para ver todo lo que se puede hacer, con
-capturas de pantalla: puntuación, cronómetro, Sanda, Shuai Jiao, historial...
+capturas de pantalla: puntuación, cronómetro, asaltos, historial...
 
 ACTUALIZACIONES
 Al abrirlo con internet, si hay una versión nueva aparece un aviso abajo a la
@@ -21,6 +26,10 @@ Para actualizar SIN perder el historial de combates:
 2. Descarga el .zip nuevo y descomprímelo ENCIMA de la carpeta anterior,
    reemplazando los archivos.
 3. Ábrelo con el mismo navegador de siempre.
+
+Si tu carpeta se llama "artai-counter" (versiones anteriores), la nueva se llama
+"artai-shuaijiao": usa la nueva, ejecuta en ella "crear-acceso-directo.bat" y
+borra la antigua. El historial no se pierde si usas el mismo navegador.
 
 El historial se guarda en el navegador, no en la carpeta: si cambias de
 navegador o borras los datos de navegación, se pierde. Exporta el Excel al

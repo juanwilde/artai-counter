@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds dist/artai-counter.zip for a given version.
+# Builds dist/artai-shuaijiao.zip for a given version.
 # Runs inside the GitHub Action (Linux); it is NOT needed by end users.
 # Usage: build.sh <version>   e.g. build.sh 1.4.0
 set -euo pipefail
@@ -27,12 +27,17 @@ sed -i.bak -E "s/(counter\.(css|js))\?v=[0-9.]+/\1?v=$VERSION/g" counter.html
 rm -f counter.js.bak counter.html.bak
 
 # Package only what end users need
+PKG=artai-shuaijiao
 rm -rf dist
-mkdir -p dist/artai-counter/images
-cp counter.html counter.css counter.js manual.html dist/artai-counter/
-cp images/logo_fed.png dist/artai-counter/images/
-cp -R images/manual dist/artai-counter/images/manual
-cp .github/release/LEEME.txt dist/artai-counter/LEEME.txt
-(cd dist && zip -qr artai-counter.zip artai-counter)
+mkdir -p "dist/$PKG/images"
+cp counter.html counter.css counter.js manual.html crear-acceso-directo.bat "dist/$PKG/"
+cp images/logo_fed.png images/logo_artai.ico "dist/$PKG/images/"
+cp -R images/manual "dist/$PKG/images/manual"
+cp .github/release/LEEME.txt "dist/$PKG/LEEME.txt"
+(cd dist && zip -qr "$PKG.zip" "$PKG")
+# Installs older than the rename (<= 1.4.x) download "artai-counter.zip" from
+# the old repo URL, which GitHub redirects here: publish the same zip under that
+# name too so they can still update.
+cp "dist/$PKG.zip" dist/artai-counter.zip
 
-echo "Versión $CURRENT -> $VERSION. Paquete: dist/artai-counter.zip"
+echo "Versión $CURRENT -> $VERSION. Paquete: dist/$PKG.zip (+ copia dist/artai-counter.zip)"

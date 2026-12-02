@@ -4,7 +4,7 @@
 //   python3 -m http.server 8765        (from the repo root)
 //   PLAYWRIGHT_PATH=/path/to/node_modules/playwright node .github/manual/capture.js images/manual
 // Then convert the two full screens to JPEG (macOS):
-//   for f in 01-pantalla-principal 08-sanda-empate-juez; do
+//   for f in 01-pantalla-principal 08-empate-juez; do
 //     sips -s format jpeg -s formatOptions 85 images/manual/$f.png --out images/manual/$f.jpg && rm images/manual/$f.png
 //   done
 const { chromium } = require(process.env.PLAYWRIGHT_PATH || 'playwright');
@@ -26,22 +26,22 @@ const URL = 'http://localhost:8765/counter.html';
   const center = name => shot(name, { clip: { x: 560, y: 248, width: 480, height: 566 } });
   const ev = (fn, arg) => page.evaluate(fn, arg);
 
-  // Common setup: names, weight, category, Sanda, 3:00/1:00
-  const setup = async (mode, blue, red, weight, cat) => {
-    await ev(([mode, blue, red, weight, cat]) => {
-      combatMode = mode; roundTime = 180; restTime = 60; timeRemaining = 180;
+  // Common setup: names, weight, category, 3:00/1:00
+  const setup = async (blue, red, weight, cat) => {
+    await ev(([blue, red, weight, cat]) => {
+      roundTime = 180; restTime = 60; timeRemaining = 180;
       document.getElementById('bluePlayerName').textContent = blue;
       document.getElementById('redPlayerName').textContent = red;
       document.getElementById('weightClass').textContent = weight;
       document.getElementById('category').textContent = cat;
       startTimer(); pauseTimer();
       updateTimerDisplay(); updateModeDisplay();
-    }, [mode, blue, red, weight, cat]);
+    }, [blue, red, weight, cat]);
   };
   const endPhase = () => ev(() => autoSwitchMode());
 
-  // 1. Main screen during a Sanda match
-  await setup('sanda', 'ANXO LÓPEZ', 'BRAIS CASTRO', '-65kg', 'Senior');
+  // 1. Main screen during round 1
+  await setup('ANXO LÓPEZ', 'BRAIS CASTRO', '-65kg', 'Senior');
   await ev(() => { addPoints('blue', 3); addPoints('blue', 1); addPoints('red', 1); addWarning('red'); addPoints('red', 1);
                    timeRemaining = 102; updateTimerDisplay(); });
   await shot('01-pantalla-principal');
@@ -57,45 +57,36 @@ const URL = 'http://localhost:8765/counter.html';
   await endPhase(); await ev(() => { timeRemaining = 45; updateTimerDisplay(); });
   await center('05-descanso');
 
-  // 4. Sanda: round 2, then rest with a tie -> 2/3
-  await endPhase(); // round 2
-  await ev(() => { addPoints('red', 1); timeRemaining = 0; updateTimerDisplay(); }); // 5-5... blue 5? compute below
+  // 4. Round 2 (last one)
+  await endPhase();
+  await ev(() => { addPoints('red', 3); timeRemaining = 75; updateTimerDisplay(); });
+  await center('10-shuaijiao-asalto-2');
+
+  // 5. Round 2 ends tied -> judge decision
   await ev(() => { while (blueScore !== redScore) { if (blueScore > redScore) addPoints('red', 1); else addPoints('blue', 1); } });
-  await endPhase(); await ev(() => { timeRemaining = 38; updateTimerDisplay(); });
-  await center('06-sanda-descanso-empate');
-  await ev(() => addPoints('blue', 1));
-  await center('06c-sanda-descanso-sin-empate-centro');
-  await ev(() => removePoints('blue', 1));
-
-  // 5. Round 3/3
-  await endPhase(); await ev(() => { timeRemaining = 134; updateTimerDisplay(); });
-  await center('07-sanda-asalto-3');
-
-  // 6. End of round 3, still tied -> judge decision
   await ev(() => { timeRemaining = 0; }); await endPhase();
-  await shot('08-sanda-empate-juez');
+  await shot('08-empate-juez');
   await ev(() => addPoints('red', 1)); // judge's tiebreak point
   await center('09-fin-combate');
 
-  // 7. Reset modal
+  // 6. Reset modal
   await ev(() => showSaveAndResetModal());
   await el('11-reiniciar', '#saveAndResetModal .modal-content');
   await ev(() => confirmSaveAndReset());
 
-  // 8. Shuai Jiao match: ends after round 2 without rest
-  await setup('shuaijiao', 'UXÍA PEREIRA', 'NOA VARELA', '-56kg', 'Junior');
+  // 7. A match won on points: ends after round 2 without rest
+  await setup('UXÍA PEREIRA', 'NOA VARELA', '-56kg', 'Junior');
   await ev(() => { addPoints('blue', 1); addPoints('red', 3); });
   await endPhase(); await endPhase();
-  await ev(() => { addPoints('blue', 3); addPoints('blue', 1); timeRemaining = 75; updateTimerDisplay(); });
-  await center('10-shuaijiao-asalto-2');
-  await ev(() => { timeRemaining = 0; }); await endPhase();
+  await ev(() => { addPoints('blue', 3); addPoints('blue', 1); timeRemaining = 0; updateTimerDisplay(); });
+  await endPhase();
   await center('10b-shuaijiao-fin');
   await ev(() => confirmSaveAndReset());
 
-  // One more Sanda match for the history
-  await setup('sanda', 'IAGO OTERO', 'XOEL FRAGA', '-70kg', 'Senior');
+  // One more match for the history
+  await setup('IAGO OTERO', 'XOEL FRAGA', '-70kg', 'Senior');
   await ev(() => { addPoints('blue', 3); addPoints('blue', 3); addPoints('red', 1); });
-  await endPhase(); await endPhase(); await ev(() => { timeRemaining = 0; }); await endPhase(); await endPhase();
+  await endPhase(); await endPhase(); await ev(() => { timeRemaining = 0; }); await endPhase();
   await ev(() => confirmSaveAndReset());
 
   // 9. History modal
@@ -110,7 +101,7 @@ const URL = 'http://localhost:8765/counter.html';
   await page.waitForSelector('#updateBanner.active');
   await el('13-aviso-actualizacion', '#updateBanner');
 
-  const state = await ev(() => JSON.parse(localStorage.getItem('matchHistory')).map(m => `${m.combatMode} ${m.bluePlayerName} ${m.blueScore}-${m.redScore} ${m.redPlayerName} r${m.roundsCompleted}`));
+  const state = await ev(() => JSON.parse(localStorage.getItem('matchHistory')).map(m => `${m.bluePlayerName} ${m.blueScore}-${m.redScore} ${m.redPlayerName} r${m.roundsCompleted}`));
   console.log(state.join('\n'));
   await browser.close();
 })();

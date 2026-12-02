@@ -3,7 +3,8 @@
 #
 # 1. Sube APP_VERSION en counter.js, los ?v= de counter.html y version.json
 #    (lo que consulta la app al abrirse); hace commit y tag en main.
-# 2. Genera artai-counter.zip y crea la Release con el .zip adjunto.
+# 2. Genera artai-shuaijiao.zip y crea la Release con el .zip adjunto (y una
+#    copia "artai-counter.zip" para las instalaciones anteriores al cambio de nombre).
 #
 # No necesita secrets: usa el token propio de la Action.
 name: Publicar versión
@@ -57,10 +58,10 @@ jobs:
 
       - name: Crear Release con el .zip
         run: |
-          gh release create "v$VERSION" dist/artai-counter.zip \
+          gh release create "v$VERSION" dist/artai-shuaijiao.zip dist/artai-counter.zip \
             --verify-tag \
             --title "v$VERSION" \
             --notes "${NOTES:-Versión $VERSION}"
 
           echo "### Versión $VERSION publicada" >> "$GITHUB_STEP_SUMMARY"
-          echo "Descarga: https://github.com/${{ github.repository }}/releases/latest/download/artai-counter.zip" >> "$GITHUB_STEP_SUMMARY"
+          echo "Descarga: https://github.com/${{ github.repository }}/releases/latest/download/artai-shuaijiao.zip" >> "$GITHUB_STEP_SUMMARY"

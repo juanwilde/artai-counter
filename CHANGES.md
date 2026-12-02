@@ -1,5 +1,15 @@
 # Cambios Implementados - Kung Fu Counter v2.0
 
+## Sin publicar — Artai Shuai Jiao
+
+- El proyecto pasa a llamarse **Artai Shuai Jiao**: repositorio `juanwilde/artai-shuaijiao`, paquete `artai-shuaijiao.zip` y carpeta `artai-shuaijiao`. Las instalaciones anteriores siguen recibiendo el aviso de actualización (GitHub redirige el repo antiguo y cada Release incluye también `artai-counter.zip`).
+- Nuevo `crear-acceso-directo.bat` (Windows): crea en el escritorio el acceso directo "Artai Shuai Jiao" a `counter.html` con el logo de Artai.
+
+- La app pasa a ser solo de Shuai Jiao: se quita la modalidad Sanda (selector en "Configurar Combate", tercer asalto de desempate y descanso de decisión).
+- Dos asaltos: al acabar el segundo termina el combate; si hay empate, "EMPATE · DECISIÓN DEL JUEZ" hasta que el juez suma el punto.
+- Los combates de Sanda que ya estaban en el historial se siguen mostrando y exportando como "Sanda".
+- Manual actualizado (sin la sección de Sanda) con capturas nuevas.
+
 ## v2.1 — Un único botón de reinicio y exportación a Excel
 
 - **Un solo botón de reinicio** (verde, tecla `Escape`): guarda el combate en el historial y pone el marcador a cero. Se mantienen peso, categoría, logo, tiempos y modalidad.

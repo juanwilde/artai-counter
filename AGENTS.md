@@ -2,9 +2,9 @@
 
 ## Project Overview
 
-**Name:** Contador Kung Fu (Kung Fu Counter)
+**Name:** Artai Shuai Jiao (`artai-shuaijiao`; formerly "Contador Kung Fu" / `artai-counter`)
 **Purpose:** Digital scoreboard and timer for martial arts combat competitions
-**Disciplines:** SanDa (Chinese kickboxing) and Shuai Jiao (Chinese wrestling)
+**Discipline:** Shuai Jiao (Chinese wrestling) only. Sanda was removed; old history entries may still have `combatMode: 'sanda'` and keep their label
 **Organization:** Federación Galega de Kung Fu (Galician Kung Fu Federation)
 **Language:** Spanish (Galicia, Spain)
 **Type:** Static single-page client-side webapp — no backend, no build tools, no frameworks
@@ -14,7 +14,7 @@
 ## File Structure
 
 ```
-/Users/wilde/projects/artai/
+/Users/juangonzalez/other/artai-shuaijiao/
 ├── counter.html          # Single HTML page with all UI sections
 ├── counter.css           # All styling (responsive, no frameworks)
 ├── counter.js            # All application logic (vanilla JS)
@@ -68,8 +68,7 @@
 - Default rest: 1 minute
 - Auto-switching: At 0:00, beeps and switches between round (`Asalto X/Y`) and `DESCANSO`
 - **Match end** (`isLastRound()` / `finishMatch()`): no rest after the last round; timer stops at 0:00, `matchFinished = true`, Play/Pause (`#startBtn`, `#pauseBtn`) are `disabled` (grey) and Space does nothing until reset. `updateModeDisplay()` toggles them
-  - **Shuai Jiao:** always ends after round 2
-  - **Sanda:** round 2 is always followed by a rest — the judge's time to enter the result. During that rest the label follows the score live (`DESCANSO · Asalto 2/2` ↔ `2/3` when tied; `refreshMaxRounds()`). When the rest ends: not tied → match ends; tied → `Asalto 3/3`, which always ends the match
+  - Always ends after round 2 (`MAX_ROUNDS`), with no rest after it
   - Rest label is `DESCANSO · Asalto X/Y`
   - If tied when it ends, label shows `EMPATE · DECISIÓN DEL JUEZ`; once the judge adds the deciding point it changes to `FIN DEL COMBATE`
 - Visual feedback: Orange background during rest, black during combat
@@ -97,7 +96,7 @@
 All timer buttons are circular, evenly sized, and use inline SVG icons for consistent cross-platform rendering:
 - **▶ Play** (white, gray hover) — `title="Iniciar (Espacio)"`
 - **⏸ Pause** (white, gray hover) — `title="Pausar (Espacio)"`
-- **🔄 Reset** (green `#4CAF50`, `.reset-all-btn`) — the ONLY reset. Opens `#saveAndResetModal`; confirming saves the match to history and zeroes the counter (scores, penalties, names, timer, round). Weight/category/logo/timer settings/combat mode are kept.
+- **🔄 Reset** (green `#4CAF50`, `.reset-all-btn`) — the ONLY reset. Opens `#saveAndResetModal`; confirming saves the match to history and zeroes the counter (scores, penalties, names, timer, round). Weight/category/logo/timer settings are kept.
 
 The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) for visual grouping.
 
@@ -145,7 +144,6 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
   timeRemaining: number,   // seconds left in current round/rest
   roundsCompleted: number,
   currentRound: number,
-  maxRounds: number,       // 2, or 3 during a Sanda tiebreak round
   matchFinished: boolean,  // last round ended; timer blocked until reset
   currentMatchId: string,  // unique ID to prevent duplicate history entries
   scoreEvents: Array,      // timeline of scoring events for current match
@@ -159,7 +157,7 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 {
   matchId: string,         // unique ID to prevent duplicate saves
   date: string,            // ISO 8601
-  combatMode: string,      // 'sanda' | 'shuaijiao' (missing on older entries)
+  combatMode: string,      // always 'shuaijiao' (COMBAT_MODE); older entries may be 'sanda' or missing
   bluePlayerName: string,
   redPlayerName: string,
   blueScore: number,
@@ -222,9 +220,8 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 
 ## Martial Arts Context
 
-- **SanDa (散打):** Chinese combat sport — full-contact kickboxing with punches, kicks, throws
 - **Shuai Jiao (摔跤):** Chinese wrestling style
-- **Scoring alignment:** 1-point techniques, 3-point techniques, warnings per standard SanDa/Shuai Jiao rules
+- **Scoring alignment:** 1-point techniques, 3-point techniques, warnings per standard Shuai Jiao rules
 - **Usage:** Referees/timekeepers at live competitions projected on large screens
 
 ---
@@ -263,13 +260,16 @@ The button row has a subtle dark rounded pill background (`rgba(0,0,0,0.25)`) fo
 
 See `PUBLICAR.md`. Users get a `.zip`; the app checks for a newer version on start-up.
 - `APP_VERSION` (top of `counter.js`) is the single source of the version. **Do not bump by hand** — the release Action does it, together with the `?v=` query strings in `counter.html`
-- The repo `juanwilde/artai-counter` is **public**; it hosts both `version.json` (on `main`) and the Releases with the zip
-- `checkForUpdates()` fetches `version.json` via raw.githubusercontent (CORS `*`, works from `file://`). Newer → `#updateBanner` (bottom-left) linking to `releases/latest/download/artai-counter.zip`. Errors/offline are ignored silently
+- The repo `juanwilde/artai-shuaijiao` (renamed from `artai-counter`) is **public**; it hosts both `version.json` (on `main`) and the Releases with the zip
+- **Rename compatibility:** installs ≤ 1.4.x poll `raw.githubusercontent.com/juanwilde/artai-counter/...` and download `.../artai-counter/releases/latest/download/artai-counter.zip`; GitHub redirects the old repo, and `build.sh` + `release.yml` also attach a copy named `artai-counter.zip` to every Release. Keep that copy while 1.4.x installs exist, and never create a new repo named `artai-counter`
+- `checkForUpdates()` fetches `version.json` via raw.githubusercontent (CORS `*`, works from `file://`). Newer → `#updateBanner` (bottom-left) linking to `releases/latest/download/artai-shuaijiao.zip`. Errors/offline are ignored silently
 - Banner dismissal is not persisted (only `kungfuCounter`/`matchHistory` localStorage keys are allowed)
 - Version shown in the history modal (`#appVersion`)
 - Release: GitHub Action `.github/workflows/release.yml` (manual, on `main`, input `version` + `notes`) → `.github/release/build.sh` (bump + zip into `dist/`, git-ignored) → writes `version.json` → commit + tag on `main` → `gh release create` with the zip. Uses `github.token`, no secrets
 - Git identity for this repo is the personal account (`juanwilde`, personal email, SSH host alias `github-personal`) — never the work account
-- Zip contents: `counter.html`, `counter.css`, `counter.js`, `manual.html`, `images/logo_fed.png`, `images/manual/`, `LEEME.txt` (from `.github/release/LEEME.txt`)
+- Zip (`artai-shuaijiao.zip`, folder `artai-shuaijiao/`) contents: `counter.html`, `counter.css`, `counter.js`, `manual.html`, `crear-acceso-directo.bat`, `images/logo_fed.png`, `images/logo_artai.ico`, `images/manual/`, `LEEME.txt` (from `.github/release/LEEME.txt`)
+- `crear-acceso-directo.bat` (Windows, CRLF via `.gitattributes`) creates the Desktop shortcut "Artai Shuai Jiao" → `counter.html` with icon `images/logo_artai.ico` (PowerShell + `WScript.Shell`, same approach as `artai-competicion`). `images/logo_artai.jpg`/`.ico` are copies of `artai-competicion/img/` (regenerate the .ico with `sips -s format ico --resampleWidth 256 images/logo_artai.jpg --out images/logo_artai.ico`)
+- Moving from the old `artai-counter/` folder keeps the history: Chrome/Edge share one localStorage origin for all `file://` pages
 - `manual.html` is the end-user manual (Spanish) with screenshots in `images/manual/`. **Keep it in sync** when behaviour or UI changes; screenshots are 1600×900 captures (full screens as .jpg, details as .png); regenerate them with `.github/manual/capture.js` (instructions in its header)
 - Users may be on Windows: anything user-facing must work by double-clicking `counter.html` in Chrome/Edge, no installs
 

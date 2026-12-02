@@ -2,9 +2,9 @@
 const APP_VERSION = '1.5.0';
 
 // Update check: version.json on main + the .zip attached to the latest Release
-const RELEASES_REPO = 'juanwilde/artai-counter';
+const RELEASES_REPO = 'juanwilde/artai-shuaijiao';
 const UPDATE_CHECK_URL = `https://raw.githubusercontent.com/${RELEASES_REPO}/main/version.json`;
-const UPDATE_DOWNLOAD_URL = `https://github.com/${RELEASES_REPO}/releases/latest/download/artai-counter.zip`;
+const UPDATE_DOWNLOAD_URL = `https://github.com/${RELEASES_REPO}/releases/latest/download/artai-shuaijiao.zip`;
 
 // Game state
 let blueScore = 0;
@@ -21,15 +21,11 @@ let restTime = 60; // 1 minute default
 let isRestMode = false;
 let roundsCompleted = 0; // Track number of rounds completed
 
-// Combat mode state
-let combatMode = 'sanda'; // 'sanda' or 'shuaijiao'
-let maxRounds = 2; // Shown as "Asalto X/maxRounds"; Sanda goes to 3 on a tie
+// Round state (Shuai Jiao: 2 rounds)
+const COMBAT_MODE = 'shuaijiao'; // Stored in the history (older entries may say 'sanda')
+const MAX_ROUNDS = 2;
 let currentRound = 1;
 let matchFinished = false; // Last round ended: timer stopped until reset
-
-// Rounds per mode: both have 2 regular rounds; Sanda adds a 3rd only on a tie
-const REGULAR_ROUNDS = 2;
-const SANDA_TIEBREAK_ROUND = 3;
 
 // Tournament state
 let currentMatchId = null; // Unique ID for current match to prevent duplicate saves
@@ -170,8 +166,7 @@ function recordScoreEvent(player, pointsChange) {
 function updateScoreDisplay() {
     document.getElementById('blueScore').textContent = blueScore;
     document.getElementById('redScore').textContent = redScore;
-    // The label depends on the score: Sanda rest after round 2 (2/2 vs 2/3)
-    // and the end of the match (tie -> judge decision)
+    // The label depends on the score at the end of the match (tie -> judge decision)
     updateModeDisplay();
 }
 
@@ -216,11 +211,6 @@ function startTimer() {
 
 function autoSwitchMode() {
     if (isRestMode) {
-        if (isSandaDecisionRest() && blueScore !== redScore) {
-            // Rest after Sanda round 2 ended with no tie: match over
-            finishMatch();
-            return;
-        }
         // Rest finished, start next round
         isRestMode = false;
         timeRemaining = roundTime;
@@ -240,31 +230,9 @@ function autoSwitchMode() {
     saveState();
 }
 
-// Is the round that just ended the last one of the match?
-// - Shuai Jiao: ends right after round 2, no rest.
-// - Sanda: round 2 is followed by a rest (the judge's time to enter the
-//   result); the decision is taken when that rest ends. Round 3 always ends it
-//   (if still tied, the judge enters the deciding point by hand).
+// Is the round that just ended the last one of the match? No rest after it.
 function isLastRound() {
-    if (currentRound >= SANDA_TIEBREAK_ROUND) return true;
-    if (currentRound < REGULAR_ROUNDS) return false;
-    return combatMode !== 'sanda';
-}
-
-// Rest after Sanda round 2: a tie there means a 3rd round
-function isSandaDecisionRest() {
-    return combatMode === 'sanda' && isRestMode && currentRound === REGULAR_ROUNDS;
-}
-
-// maxRounds follows the score live during the Sanda decision rest (2/2 <-> 2/3)
-function refreshMaxRounds() {
-    if (combatMode === 'sanda' && currentRound >= SANDA_TIEBREAK_ROUND) {
-        maxRounds = SANDA_TIEBREAK_ROUND;
-    } else if (isSandaDecisionRest()) {
-        maxRounds = blueScore === redScore ? SANDA_TIEBREAK_ROUND : REGULAR_ROUNDS;
-    } else {
-        maxRounds = REGULAR_ROUNDS;
-    }
+    return currentRound >= MAX_ROUNDS;
 }
 
 function finishMatch() {
@@ -289,8 +257,6 @@ function updateModeDisplay() {
     const timerDisplay = document.getElementById('timerDisplay');
     const modeDisplay = document.getElementById('timerMode');
 
-    refreshMaxRounds();
-
     // Once the match has finished, only the reset button stays enabled
     ['startBtn', 'pauseBtn'].forEach(id => {
         const btn = document.getElementById(id);
@@ -311,11 +277,11 @@ function updateModeDisplay() {
         }
     } else if (isRestMode) {
         timerDisplay.style.background = '#FF8800';
-        modeDisplay.textContent = `DESCANSO · Asalto ${currentRound}/${maxRounds}`;
+        modeDisplay.textContent = `DESCANSO · Asalto ${currentRound}/${MAX_ROUNDS}`;
         modeDisplay.style.color = '#FF8800';
     } else {
         timerDisplay.style.background = 'black';
-        modeDisplay.textContent = `Asalto ${currentRound}/${maxRounds}`;
+        modeDisplay.textContent = `Asalto ${currentRound}/${MAX_ROUNDS}`;
         modeDisplay.style.color = '#0000CC';
     }
 }
@@ -356,7 +322,6 @@ function openTimerModal() {
 
     document.getElementById('modalRoundTime').value = `${roundMinutes}:${roundSeconds.toString().padStart(2, '0')}`;
     document.getElementById('modalRestTime').value = `${restMinutes}:${restSeconds.toString().padStart(2, '0')}`;
-    document.getElementById('combatMode').value = combatMode;
 
     // Show modal
     document.getElementById('timerModal').classList.add('active');
@@ -370,7 +335,6 @@ function saveTimerSettings() {
     // Get values from modal
     const roundTimeStr = document.getElementById('modalRoundTime').value;
     const restTimeStr = document.getElementById('modalRestTime').value;
-    const combatModeSelect = document.getElementById('combatMode').value;
 
     // Parse round time (m:s format)
     const roundTimeParts = roundTimeStr.split(':');
@@ -383,9 +347,6 @@ function saveTimerSettings() {
     const restMinutes = parseInt(restTimeParts[0]) || 0;
     const restSeconds = parseInt(restTimeParts[1]) || 0;
     restTime = restMinutes * 60 + restSeconds;
-
-    // Update combat mode
-    combatMode = combatModeSelect;
 
     // Update current timer if not running (a finished match stays at 0:00)
     if (!isRunning && !matchFinished) {
@@ -426,7 +387,6 @@ function confirmSaveAndReset() {
     matchEndTime = null;
     roundsCompleted = 0;
     currentRound = 1;
-    maxRounds = REGULAR_ROUNDS;
     matchFinished = false;
     currentMatchId = null;
 
@@ -521,13 +481,11 @@ function saveState() {
         timeRemaining,
         roundsCompleted,
         currentRound,
-        maxRounds,
         matchFinished,
         currentMatchId,
         scoreEvents,
         matchStartTime,
-        matchEndTime,
-        combatMode
+        matchEndTime
     };
     localStorage.setItem('kungfuCounter', JSON.stringify(state));
 }
@@ -578,7 +536,8 @@ function loadState() {
             roundsCompleted = state.roundsCompleted;
         }
         if (state.currentRound !== undefined) {
-            currentRound = state.currentRound;
+            // A Sanda tiebreak (round 3) saved by an older version
+            currentRound = Math.min(state.currentRound, MAX_ROUNDS);
         }
         if (state.currentMatchId !== undefined) {
             currentMatchId = state.currentMatchId;
@@ -592,10 +551,6 @@ function loadState() {
         if (state.matchEndTime !== undefined) {
             matchEndTime = state.matchEndTime;
         }
-        if (state.combatMode !== undefined) {
-            combatMode = state.combatMode;
-        }
-        maxRounds = state.maxRounds || REGULAR_ROUNDS;
         matchFinished = !!state.matchFinished;
 
         updateScoreDisplay();
@@ -691,7 +646,7 @@ function saveCombatData() {
     history.push({
         matchId: currentMatchId,
         date: new Date().toISOString(),
-        combatMode,
+        combatMode: COMBAT_MODE,
         bluePlayerName: document.getElementById('bluePlayerName').textContent,
         redPlayerName: document.getElementById('redPlayerName').textContent,
         blueScore,
@@ -718,6 +673,7 @@ function formatSeconds(totalSeconds) {
     return `${minutes}:${seconds.toString().padStart(2, '0')}`;
 }
 
+// History entries saved before the app was Shuai Jiao only may say 'sanda'
 function combatModeLabel(mode) {
     if (mode === 'shuaijiao') return 'Shuai Jiao';
     if (mode === 'sanda') return 'Sanda';
